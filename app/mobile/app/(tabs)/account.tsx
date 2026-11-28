@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet } from 'react-native';
-import { Link, useFocusEffect } from 'expo-router';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import FontAwesome from '@expo/vector-icons/FontAwesome';
+import { useFocusEffect } from 'expo-router';
 
-import { Text, View } from '@/components/Themed';
+import { Button, Card, listProps, PressableLink, LoginRequired, radius, SectionTitle, space, text, TextLink } from '@/components/ui';
+import { palette } from '@/constants/Colors';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { yen } from '@/lib/format';
 import { openLegalNotice } from '@/lib/payments';
 import type { Order } from '@/lib/types';
 import { SsoSection } from '@/components/SsoSection';
+import { AdminMenu } from '@/components/admin';
 
 export default function AccountScreen() {
   const { user, token, logout } = useAuth();
@@ -21,52 +24,54 @@ export default function AccountScreen() {
   useEffect(() => { load(); }, [load]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  if (!user) {
-    return (
-      <View style={styles.center}>
-        <Text style={{ marginBottom: 8 }}>ログインしてください。</Text>
-        <Link href="/login" style={{ color: '#2563eb' }}>ログイン</Link>
-        <Text style={{ marginTop: 4 }}>または</Text>
-        <Link href="/register" style={{ color: '#2563eb' }}>会員登録</Link>
-      </View>
-    );
-  }
+  if (!user) return <LoginRequired message="注文履歴・サブスク・問い合わせを見るには、ログインしてください。" />;
 
   return (
-    <View style={{ flex: 1 }}>
-      <View style={{ padding: 16 }}>
-        <Text style={styles.title}>{user.name}</Text>
-        <Text style={{ opacity: 0.6 }}>{user.email}</Text>
-        <Pressable onPress={logout} style={styles.logout}><Text>ログアウト</Text></Pressable>
-        <SsoSection />
-        <Pressable onPress={openLegalNotice} accessibilityRole="link" style={{ marginTop: 12 }}>
-          <Text style={{ fontSize: 12, opacity: 0.6 }}>特定商取引法に基づく表記 →</Text>
-        </Pressable>
-      </View>
-      <Text style={{ paddingHorizontal: 16, fontWeight: 'bold' }}>注文履歴</Text>
-      <FlatList
-        data={orders}
-        keyExtractor={(o) => String(o.id)}
-        ListEmptyComponent={<Text style={{ padding: 16, opacity: 0.5 }}>まだ注文はありません</Text>}
-        renderItem={({ item }) => (
-          <Link href={{ pathname: '/orders/[id]', params: { id: String(item.id) } }} asChild>
-            <Pressable style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '600' }}>#{item.id}</Text>
-                <Text style={{ opacity: 0.6, fontSize: 12 }}>{item.status_label} · {new Date(item.placed_at).toLocaleString('ja-JP')}</Text>
-              </View>
-              <Text style={{ fontWeight: 'bold' }}>{yen(item.total_cents)}</Text>
-            </Pressable>
-          </Link>
-        )}
-      />
-    </View>
+    <FlatList
+      {...listProps}
+      data={orders}
+      keyExtractor={(o) => String(o.id)}
+      contentContainerStyle={styles.content}
+      ListHeaderComponent={
+        <View>
+          <Card>
+            <Text style={styles.name}>{user.name}</Text>
+            <Text style={styles.email}>{user.email}</Text>
+            <Button title="ログアウト" onPress={logout} variant="secondary" size="sm" style={{ alignSelf: 'flex-start', marginTop: space.md }} />
+          </Card>
+          <AdminMenu />
+          <SsoSection />
+          <View style={styles.links}>
+            <TextLink href="/requests">問い合わせ・依頼の一覧 →</TextLink>
+            <TextLink onPress={openLegalNotice}>特定商取引法に基づく表記 →</TextLink>
+          </View>
+          <SectionTitle>注文履歴</SectionTitle>
+        </View>
+      }
+      ListEmptyComponent={<Text style={text.muted}>まだ注文はありません</Text>}
+      renderItem={({ item }) => (
+        <PressableLink href={{ pathname: '/orders/[id]', params: { id: String(item.id) } }} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.orderNo}>注文 #{item.id}</Text>
+            <Text style={text.muted}>{item.status_label} · {new Date(item.placed_at).toLocaleString('ja-JP')}</Text>
+          </View>
+          <Text style={styles.total}>{yen(item.total_cents)}</Text>
+          <FontAwesome name="angle-right" size={18} color={palette.placeholder} />
+        </PressableLink>
+      )}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 22, fontWeight: 'bold' },
-  logout: { marginTop: 8, alignSelf: 'flex-start', borderWidth: 1, borderColor: '#ddd', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', padding: 12, backgroundColor: '#fff', marginHorizontal: 12, marginVertical: 4, borderRadius: 8 },
+  content: { padding: space.lg, paddingBottom: space.xl * 2, gap: space.sm },
+  name: { fontSize: 20, fontWeight: '700', color: palette.text },
+  email: { marginTop: 2, fontSize: 13, color: palette.muted },
+  links: { marginTop: space.md },
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg,
+    backgroundColor: palette.surface, borderRadius: radius.md, borderWidth: 1, borderColor: palette.line,
+  },
+  orderNo: { fontSize: 15, fontWeight: '600', color: palette.text, marginBottom: 2 },
+  total: { fontSize: 15, fontWeight: '700', color: palette.text },
 });

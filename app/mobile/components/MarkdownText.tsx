@@ -1,12 +1,14 @@
 import { Fragment } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { palette } from '@/constants/Colors';
+
 /**
  * Markdown の簡易表示 (依存を足さない)。問い合わせ・依頼の本文と、AIコンシェルジュの制作依頼書に使う。
  * 見出し・箇条書き・番号付きの行・引用・段落・**太字** と、バックスラッシュのエスケープだけを扱う。
  * それ以外の記法 (表・リンク・HTML など) は文字のまま出す
  */
-export function MarkdownText({ children, color = '#1b1b19', fontSize = 14 }: { children: string; color?: string; fontSize?: number }) {
+export function MarkdownText({ children, color = palette.text as string, fontSize = 14 }: { children: string; color?: string; fontSize?: number }) {
   const lineHeight = Math.round(fontSize * 1.55);
   const base = { color, fontSize, lineHeight };
   const lines = children.replace(/\r\n?/g, '\n').split('\n');
@@ -75,6 +77,6 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', gap: 6, paddingLeft: 2 },
   marker: { opacity: 0.6 },
   itemText: { flex: 1 },
-  quote: { borderLeftWidth: 2, borderLeftColor: '#c9c9c4', paddingLeft: 8, opacity: 0.8 },
+  quote: { borderLeftWidth: 2, borderLeftColor: palette.line, paddingLeft: 8, opacity: 0.8 },
   bold: { fontWeight: '700' },
 });

@@ -1,13 +1,14 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text as RNText, TextInput } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 
 import { MarkdownText } from '@/components/MarkdownText';
 import { Text, View } from '@/components/Themed';
-import { useColorScheme } from '@/components/useColorScheme';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useStorefront } from '@/lib/storefront';
+import { palette } from '@/constants/Colors';
 import {
   type ConciergeMessage, type ConciergeSession, type PendingOrder,
   ACCEPT_ORDER_TEXT, REVISE_ORDER_TEXT,
@@ -15,7 +16,7 @@ import {
   suggestions, useConciergeSettings, writePendingOrder,
 } from '@/lib/concierge';
 
-const ACCENT = '#ff5722';
+const ACCENT = palette.accent;
 
 /** 送れなかった発話。文言を出し、同じ内容を送り直せるようにする */
 type Failure = { text: string; message: string };
@@ -24,7 +25,8 @@ export default function ChatScreen() {
   const { user, token } = useAuth();
   const settings = useConciergeSettings();
   const storefront = useStorefront();
-  const dark = useColorScheme() === 'dark';
+  // キーボードを避ける量は、タブのヘッダーの高さ (機種で変わる) に合わせる
+  const headerHeight = useHeaderHeight();
   const owner = user ? `user-${user.id}` : 'guest';
   // オーダーメイドの画面の「AIコンシェルジュを通してオーダーする」から来たとき (n は押すたびに変わる)
   const params = useLocalSearchParams<{ start?: string; product_name?: string; n?: string }>();
@@ -178,23 +180,23 @@ export default function ChatScreen() {
   }
 
   const bubble = {
-    user: { backgroundColor: dark ? '#2f2f2c' : '#141413' },
-    assistant: { backgroundColor: dark ? '#1b1b19' : '#fff', borderColor: dark ? '#2f2f2c' : '#dededa', borderWidth: 1 },
+    user: { backgroundColor: palette.ink },
+    assistant: { backgroundColor: palette.surface, borderColor: palette.line, borderWidth: 1 },
   };
-  const line = dark ? '#2f2f2c' : '#dededa';
-  const textColor = dark ? '#f7f7f5' : '#1b1b19';
+  const line = palette.line;
+  const textColor = palette.text;
   // ボタンを出すのは最新の下書きだけ (前のものは修正済み)
   const latestDraftId = [...msgs].reverse().find((m) => m.order_draft)?.id;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={headerHeight}>
       <FlatList
         ref={listRef}
         data={msgs}
         keyExtractor={(m) => String(m.id)}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={pendingOrder ? null : (
+        ListEmptyComponent={pendingOrder ? undefined : (
           <View style={styles.empty}>
             <Text style={styles.greeting}>
               {user ? `${user.name} さん、こんにちは。\n` : 'こんにちは。\n'}
@@ -213,7 +215,7 @@ export default function ChatScreen() {
           return (
             <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', backgroundColor: 'transparent' }}>
               <View style={[styles.bubble, mine ? bubble.user : bubble.assistant, mine ? styles.mine : styles.theirs]}>
-                <RNText style={[styles.bubbleText, { color: mine || dark ? '#f7f7f5' : '#1b1b19' }]}>{item.content}</RNText>
+                <RNText style={[styles.bubbleText, { color: mine ? palette.background : palette.text }]}>{item.content}</RNText>
               </View>
               {link ? (
                 <Pressable onPress={() => router.push(link.href)} style={styles.cta} accessibilityRole="link">
@@ -221,7 +223,7 @@ export default function ChatScreen() {
                 </Pressable>
               ) : null}
               {item.order_draft ? (
-                <DraftCard title={item.order_draft.title} markdown={item.order_draft.markdown} dark={dark}>
+                <DraftCard title={item.order_draft.title} markdown={item.order_draft.markdown}>
                   {item.order_draft.service_request_id ? (
                     <Pressable onPress={() => router.push('/requests')} accessibilityRole="link">
                       <RNText style={[styles.draftNote, { color: textColor }]}>
@@ -262,7 +264,7 @@ export default function ChatScreen() {
                 <View style={[styles.bubble, styles.theirs, bubble.assistant, { alignSelf: 'flex-start' }]}>
                   <RNText style={[styles.bubbleText, { color: textColor }]}>ログイン前にまとめたオーダーの内容です。この内容でオーダーしますか？</RNText>
                 </View>
-                <DraftCard title={pendingOrder.title} markdown={pendingOrder.markdown} dark={dark}>
+                <DraftCard title={pendingOrder.title} markdown={pendingOrder.markdown}>
                   <View style={styles.draftActions}>
                     <Pressable onPress={() => void confirmPendingOrder()} disabled={ordering}
                                style={[styles.accept, ordering && { opacity: 0.5 }]}>
@@ -304,11 +306,11 @@ export default function ChatScreen() {
       <View style={[styles.inputRow, { borderColor: line }]}>
         <TextInput
           placeholder="メッセージを入力…"
-          placeholderTextColor="#8c8c86"
+          placeholderTextColor={palette.placeholder}
           value={input}
           onChangeText={setInput}
           maxLength={settings.max_content_length}
-          style={[styles.input, { borderColor: line, color: dark ? '#f7f7f5' : '#1b1b19', backgroundColor: dark ? '#1b1b19' : '#fff' }]}
+          style={[styles.input, { borderColor: line, color: palette.text, backgroundColor: palette.surface }]}
           onSubmitEditing={() => send(input)}
           returnKeyType="send"
           accessibilityLabel="メッセージ"
@@ -323,11 +325,11 @@ export default function ChatScreen() {
 }
 
 /** AIコンシェルジュが提示したオーダーメイドの下書き (制作依頼書) と、その下の操作 */
-function DraftCard({ title, markdown, dark, children }: { title: string; markdown: string; dark: boolean; children?: ReactNode }) {
+function DraftCard({ title, markdown, children }: { title: string; markdown: string; children?: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
-  const color = dark ? '#f7f7f5' : '#1b1b19';
+  const color = palette.text;
   return (
-    <View style={[styles.draft, { backgroundColor: dark ? '#1b1b19' : '#fff' }]}>
+    <View style={[styles.draft, { backgroundColor: palette.surface }]}>
       <View style={styles.draftHead}>
         <RNText style={styles.draftEyebrow}>制作依頼書</RNText>
         <RNText style={[styles.draftTitle, { color }]}>{title}</RNText>
@@ -357,17 +359,17 @@ const styles = StyleSheet.create({
   bubbleText: { fontSize: 14, lineHeight: 21 },
   cta: { marginTop: 6, borderWidth: 1, borderColor: ACCENT, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12 },
   ctaText: { color: ACCENT, fontSize: 12, fontWeight: '700' },
-  failure: { marginTop: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#fecaca', backgroundColor: '#fef2f2', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  failureText: { color: '#b91c1c', fontSize: 12, lineHeight: 18 },
+  failure: { marginTop: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: palette.dangerSoft, backgroundColor: palette.dangerSoft, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  failureText: { color: palette.danger, fontSize: 12, lineHeight: 18 },
   retry: { fontWeight: '700', textDecorationLine: 'underline' },
   reset: { alignSelf: 'center', marginTop: 14 },
-  inputRow: { flexDirection: 'row', paddingHorizontal: 10, paddingTop: 8, borderTopWidth: 1, gap: 8 },
-  input: { flex: 1, borderWidth: 1, borderRadius: 999, paddingVertical: 9, paddingHorizontal: 14, fontSize: 14 },
+  inputRow: { flexDirection: 'row', paddingHorizontal: 10, paddingTop: 8, borderTopWidth: 1, gap: 8, backgroundColor: palette.surface },
+  input: { flex: 1, borderWidth: 1, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 16, fontSize: 16 },
   send: { backgroundColor: ACCENT, paddingHorizontal: 16, justifyContent: 'center', borderRadius: 999 },
-  sendText: { color: '#fff', fontWeight: '700' },
-  note: { fontSize: 10, opacity: 0.5, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 8 },
+  sendText: { color: palette.onAccent, fontWeight: '700' },
+  note: { fontSize: 10, color: palette.muted, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 8, backgroundColor: palette.surface },
   draft: { marginTop: 8, width: '92%', borderWidth: 1, borderColor: ACCENT, borderRadius: 16, overflow: 'hidden' },
-  draftHead: { paddingHorizontal: 13, paddingVertical: 8, backgroundColor: 'rgba(255,87,34,0.08)' },
+  draftHead: { paddingHorizontal: 13, paddingVertical: 8, backgroundColor: palette.accentSoft },
   draftEyebrow: { color: ACCENT, fontSize: 10, fontWeight: '700', letterSpacing: 1 },
   draftTitle: { fontSize: 14, fontWeight: '700', marginTop: 2 },
   draftBody: { paddingHorizontal: 13, paddingTop: 8 },
@@ -379,7 +381,7 @@ const styles = StyleSheet.create({
   draftNote: { fontSize: 12 },
   draftHint: { fontSize: 10, opacity: 0.6, lineHeight: 15 },
   accept: { flex: 1, backgroundColor: ACCENT, borderRadius: 999, paddingVertical: 9, alignItems: 'center' },
-  acceptText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  acceptText: { color: palette.onAccent, fontSize: 13, fontWeight: '700' },
   revise: { borderWidth: 1, borderRadius: 999, paddingVertical: 9, paddingHorizontal: 14, alignItems: 'center' },
   reviseText: { fontSize: 13, fontWeight: '600' },
 });

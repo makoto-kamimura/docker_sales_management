@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 
-import { Text, View } from '@/components/Themed';
+import { Button, Card, Centered, Chip, ErrorText, inputStyle, Row, Screen, SectionTitle, space, text, TextLink } from '@/components/ui';
+import { palette } from '@/constants/Colors';
 import { api, fetchAssemblyGuideUrl, fetchDownloadUrl, jsonBody } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { fmtDate, yen } from '@/lib/format';
@@ -10,13 +11,14 @@ import { DIGITAL_FLOW, ORDER_FLOW, ORDER_STATUS_LABEL, type OrderStatus } from '
 import { fetchCardEnabled, openStripe } from '@/lib/payments';
 import type { Order, PaymentKind } from '@/lib/types';
 
-const ACCENT = '#ff5722';
+const ACCENT = palette.accent;
 
 export default function OrderDetail() {
   // pay=1: 注文の確定直後に、カードの決済の画面を開く
   const { id, pay } = useLocalSearchParams<{ id: string; pay?: string }>();
   const { token } = useAuth();
-  const [o, setO] = useState<Order | null>(null);
+  // undefined: 読み込み中 / null: 見つからない
+  const [o, setO] = useState<Order | null | undefined>(undefined);
   const [dlErr, setDlErr] = useState<string | null>(null);
   const [payErr, setPayErr] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
@@ -33,7 +35,7 @@ export default function OrderDetail() {
   }
 
   const load = useCallback(async () => {
-    try { setO(await api<Order>(`/orders/${id}`, { auth: token })); } catch { /* ignore */ }
+    try { setO(await api<Order>(`/orders/${id}`, { auth: token })); } catch { setO((cur) => cur ?? null); }
   }, [id, token]);
 
   useEffect(() => { load(); }, [load]);
@@ -59,60 +61,52 @@ export default function OrderDetail() {
     payByCard(`/orders/${o.id}/checkout_session`);
   }, [pay, o, payByCard]);
 
-  if (!o) return <Text style={{ padding: 16 }}>読み込み中…</Text>;
+  if (o === undefined) return <Centered loading />;
+  if (o === null) return <Centered><Text style={text.muted}>注文が見つかりませんでした。</Text></Centered>;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
+    <Screen>
       <Text style={styles.title}>注文 #{o.id}</Text>
-      <Text style={{ opacity: 0.6 }}>{o.status_label} · {new Date(o.placed_at).toLocaleString('ja-JP')}</Text>
+      <Text style={text.muted}>{o.status_label} · {new Date(o.placed_at).toLocaleString('ja-JP')}</Text>
       {o.card_payable && (
-        <View style={styles.tip}>
-          <Text style={{ fontSize: 13 }}>お支払いがまだ済んでいません。カードでお支払いいただくと、入金を確認して制作・発送に進みます。</Text>
-          <Pressable onPress={() => payByCard(`/orders/${o.id}/checkout_session`)} disabled={paying}
-                     style={[styles.download, { marginTop: 8, paddingVertical: 8 }, paying && { opacity: 0.5 }]}>
-            <Text style={{ color: '#fff' }}>{paying ? '決済の画面を開いています…' : `${yen(o.total_cents)} をカードで支払う`}</Text>
-          </Pressable>
-        </View>
+        <Card tone="accent" style={{ marginTop: space.lg }}>
+          <Text style={text.small}>お支払いがまだ済んでいません。カードでお支払いいただくと、入金を確認して制作・発送に進みます。</Text>
+          <Button title={`${yen(o.total_cents)} をカードで支払う`} onPress={() => payByCard(`/orders/${o.id}/checkout_session`)}
+                  busy={paying} style={{ marginTop: space.md }} />
+        </Card>
       )}
-      {payErr && <Text style={{ color: '#dc2626', marginTop: 8 }}>{payErr}</Text>}
+      <ErrorText>{payErr}</ErrorText>
       <Progress order={o} />
-      <View style={{ marginTop: 12 }}>
+
+      <SectionTitle>明細</SectionTitle>
+      <Card>
         {o.items?.map((i) => (
-          <View key={i.product_id} style={{ paddingVertical: 4 }}>
-            <View style={styles.row}>
-              <Text style={{ flex: 1 }}>{i.name} × {i.quantity}</Text>
-              <Text>{yen(i.line_total_cents)}</Text>
-            </View>
+          <View key={i.product_id} style={{ paddingVertical: 2 }}>
+            <Row label={`${i.name} × ${i.quantity}`} value={yen(i.line_total_cents)} />
             {i.is_digital && (o.downloadable ? (
               <View style={styles.downloads}>
-                <Pressable onPress={() => download(() => fetchDownloadUrl(i.product_id, token))} style={styles.download}>
-                  <Text style={{ color: '#fff', fontSize: 12 }}>⬇ ダウンロード</Text>
-                </Pressable>
+                <Button title="ダウンロード" size="sm" onPress={() => download(() => fetchDownloadUrl(i.product_id, token))} />
                 {i.has_assembly && (
-                  <Pressable onPress={() => download(() => fetchAssemblyGuideUrl(i.product_id, token))} style={[styles.download, styles.guide]}>
-                    <Text style={{ color: ACCENT, fontSize: 12 }}>📄 組み立て説明書</Text>
-                  </Pressable>
+                  <Button title="組み立て説明書" size="sm" variant="secondary" onPress={() => download(() => fetchAssemblyGuideUrl(i.product_id, token))} />
                 )}
               </View>
             ) : (
-              <Text style={{ fontSize: 12, opacity: 0.5 }}>お支払い確認後にダウンロードできます</Text>
+              <Text style={text.muted}>お支払いの確認後にダウンロードできます</Text>
             ))}
           </View>
         ))}
-      </View>
-      {dlErr && <Text style={{ color: '#dc2626', marginTop: 4 }}>{dlErr}</Text>}
-      <View style={[styles.row, { borderTopWidth: 1, borderColor: '#eee', paddingTop: 8, marginTop: 8 }]}>
-        <Text style={{ flex: 1, fontWeight: 'bold' }}>合計</Text>
-        <Text style={{ fontWeight: 'bold' }}>{yen(o.total_cents)}</Text>
-      </View>
-      {o.payment_kind && o.payment_kind !== 'free' && (
-        <Text style={{ fontSize: 12, opacity: 0.6, textAlign: 'right' }}>お支払い方法: {o.payment_kind_label}</Text>
-      )}
+        <View style={styles.divider} />
+        <Row label="合計" value={yen(o.total_cents)} strong />
+        {o.payment_kind && o.payment_kind !== 'free' && (
+          <Text style={[text.muted, { textAlign: 'right' }]}>お支払い方法: {o.payment_kind_label}</Text>
+        )}
+      </Card>
+      <ErrorText>{dlErr}</ErrorText>
       {o.accepts_tips && <TipSection order={o} token={token} onChange={load} onPayByCard={payByCard} />}
-      <Link href={{ pathname: '/service-request', params: { kind: 'inquiry', order_id: String(o.id) } }} style={styles.inquiry}>
-        この注文について問い合わせる →
-      </Link>
-    </ScrollView>
+      <View style={{ marginTop: space.xl, alignItems: 'center' }}>
+        <TextLink href={{ pathname: '/service-request', params: { kind: 'inquiry', order_id: String(o.id) } }}>この注文について問い合わせる →</TextLink>
+      </View>
+    </Screen>
   );
 }
 
@@ -151,47 +145,40 @@ function TipSection({ order: o, token, onChange, onPayByCard }: {
   }
 
   return (
-    <View style={styles.tip}>
-      <Text style={{ fontWeight: 'bold' }}>☕ 投げ銭で応援する</Text>
-      <Text style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>
+    <Card tone="accent" style={{ marginTop: space.xl }}>
+      <Text style={styles.tipTitle}>投げ銭で応援する</Text>
+      <Text style={[text.small, { marginTop: 4 }]}>
         無料でお届けした作品が含まれています。お好きな金額で制作を応援できます (任意)。
       </Text>
       <View style={styles.presets}>
         {TIP_PRESETS.map((p) => (
-          <Pressable key={p} onPress={() => setAmount(p)} accessibilityState={{ selected: amount === p }}
-                     style={[styles.preset, amount === p && styles.presetOn]}>
-            <Text style={{ color: amount === p ? '#fff' : ACCENT }}>{yen(p)}</Text>
-          </Pressable>
+          <Chip key={p} label={yen(p)} active={amount === p} onPress={() => setAmount(p)} />
         ))}
       </View>
-      <TextInput value={message} onChangeText={setMessage} placeholder="メッセージ (任意)" maxLength={500} multiline style={styles.tipInput} />
+      <TextInput value={message} onChangeText={setMessage} placeholder="メッセージ (任意)" placeholderTextColor={palette.placeholder}
+                 maxLength={500} multiline style={[inputStyle, styles.tipInput]} />
       {cardEnabled && (
-        <View style={[styles.presets, { backgroundColor: 'transparent' }]}>
+        <View style={styles.presets}>
           {([['card', 'クレジットカード'], ['transfer', '銀行振込など']] as const).map(([kind, label]) => (
-            <Pressable key={kind} onPress={() => setPayment(kind)} accessibilityRole="radio" accessibilityState={{ checked: payment === kind }}
-                       style={[styles.preset, payment === kind && styles.presetOn]}>
-              <Text style={{ color: payment === kind ? '#fff' : ACCENT, fontSize: 12 }}>{label}</Text>
-            </Pressable>
+            <Chip key={kind} label={label} active={payment === kind} onPress={() => setPayment(kind)} />
           ))}
         </View>
       )}
-      <Pressable onPress={send} disabled={busy} style={[styles.download, { marginTop: 8, paddingVertical: 8 }]}>
-        <Text style={{ color: '#fff' }}>{busy ? '送信中…' : `${yen(amount)} を${paymentKind === 'card' ? 'カードで' : ''}投げ銭する`}</Text>
-      </Pressable>
-      {note && <Text style={{ fontSize: 12, marginTop: 6 }}>{note}</Text>}
+      <Button title={`${yen(amount)} を${paymentKind === 'card' ? 'カードで' : ''}投げ銭する`} onPress={send} busy={busy} style={{ marginTop: space.md }} />
+      {note && <Text style={[text.small, { marginTop: space.sm }]}>{note}</Text>}
       {(o.tips ?? []).map((t) => (
-        <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, backgroundColor: 'transparent' }}>
-          <Text style={{ fontSize: 12, opacity: 0.8 }}>
+        <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+          <Text style={text.muted}>
             {yen(t.amount_cents)} · {t.status_label}{t.payment_kind === 'card' ? ' · カード' : ''} · {fmtDate(t.created_at)}
           </Text>
           {t.card_payable && (
             <Pressable onPress={() => onPayByCard(`/orders/${o.id}/tips/${t.id}/checkout_session`)}>
-              <Text style={{ fontSize: 12, color: ACCENT }}>カードで支払う</Text>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: ACCENT }}>カードで支払う</Text>
             </Pressable>
           )}
         </View>
       ))}
-    </View>
+    </Card>
   );
 }
 
@@ -210,7 +197,7 @@ function Progress({ order: o }: { order: Order }) {
         return (
           <View key={s} style={styles.step} accessibilityState={{ selected: now }}>
             <View style={[styles.dot, done && styles.dotDone, now && styles.dotNow]}>
-              <Text style={{ fontSize: 10, color: done ? '#fff' : now ? ACCENT : '#8c8c86', fontWeight: '700' }}>{done ? '✓' : i + 1}</Text>
+              <Text style={{ fontSize: 10, color: done ? palette.onAccent : now ? ACCENT : palette.placeholder, fontWeight: '700' }}>{done ? '✓' : i + 1}</Text>
             </View>
             <Text style={[styles.stepLabel, !done && !now && { opacity: 0.45 }, now && { fontWeight: '700' }]}>
               {ORDER_STATUS_LABEL[s]}
@@ -225,23 +212,18 @@ function Progress({ order: o }: { order: Order }) {
 }
 
 const styles = StyleSheet.create({
-  progress: { marginTop: 12, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: '#ededea', gap: 6 },
-  step: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ededea' },
+  progress: { marginTop: space.lg, padding: space.md, borderRadius: 14, borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface, gap: 8 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.subtle },
   dotDone: { backgroundColor: ACCENT },
-  dotNow: { backgroundColor: '#fff', borderWidth: 2, borderColor: ACCENT },
-  stepLabel: { flex: 1, fontSize: 13 },
-  stepDate: { fontSize: 11, opacity: 0.55 },
-  cancelled: { marginTop: 12, padding: 12, borderRadius: 10, backgroundColor: '#f7f7f5', opacity: 0.8 },
-  inquiry: { color: ACCENT, marginTop: 20, textAlign: 'center' },
-  title: { fontSize: 22, fontWeight: 'bold' },
-  row: { flexDirection: 'row', paddingVertical: 4 },
-  downloads: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  download: { alignSelf: 'flex-start', backgroundColor: ACCENT, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
-  guide: { backgroundColor: '#fff', borderWidth: 1, borderColor: ACCENT },
-  tip: { marginTop: 16, padding: 12, borderRadius: 10, borderWidth: 1, borderColor: '#f3c8b8', backgroundColor: '#fff7f3' },
-  presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
-  preset: { borderWidth: 1, borderColor: ACCENT, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: '#fff' },
-  presetOn: { backgroundColor: ACCENT },
-  tipInput: { borderWidth: 1, borderColor: '#ddd', borderRadius: 6, padding: 8, marginTop: 8, minHeight: 44, backgroundColor: '#fff' },
+  dotNow: { backgroundColor: palette.surface, borderWidth: 2, borderColor: ACCENT },
+  stepLabel: { flex: 1, fontSize: 14, color: palette.text },
+  stepDate: { fontSize: 11, color: palette.muted },
+  cancelled: { marginTop: space.lg, padding: space.md, borderRadius: 12, backgroundColor: palette.subtle, color: palette.textSub },
+  title: { fontSize: 22, fontWeight: '700', color: palette.text },
+  divider: { height: 1, backgroundColor: palette.subtle, marginVertical: space.sm },
+  downloads: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 6 },
+  tipTitle: { fontSize: 15, fontWeight: '700', color: palette.text },
+  presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: space.md },
+  tipInput: { marginTop: space.md, minHeight: 72, textAlignVertical: 'top' },
 });
