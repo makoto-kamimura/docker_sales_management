@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet } from 'react-native';
+import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
-import { Text, View } from '@/components/Themed';
+import { Button, Card, Centered, ErrorText, listProps, LoginRequired, space, text } from '@/components/ui';
+import { palette } from '@/constants/Colors';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { yen } from '@/lib/format';
@@ -40,47 +41,61 @@ export default function SubscriptionsScreen() {
     run(() => api(`/subscriptions/${id}`, { method: 'PATCH', body: JSON.stringify({ action_type }), auth: token }));
   const skip = (id: number) => run(() => api(`/subscriptions/${id}/skip`, { method: 'POST', auth: token }));
   const cancel = (id: number) => run(() => api(`/subscriptions/${id}`, { method: 'DELETE', auth: token }));
+  // 解約は取り消せないので、押し間違いでないか確かめる
+  const confirmCancel = (id: number, incomplete: boolean) =>
+    Alert.alert(incomplete ? '申し込みを取り消しますか？' : 'このサブスクを解約しますか？', undefined, [
+      { text: 'やめる', style: 'cancel' },
+      { text: incomplete ? '取り消す' : '解約する', style: 'destructive', onPress: () => cancel(id) },
+    ]);
   const openPortal = () => run(() => openStripe('/subscriptions/portal_session', token));
 
-  if (!token) return <View style={styles.center}><Text>ログインが必要です。</Text></View>;
+  if (!token) return <LoginRequired message="サブスクを見るには、ログインしてください。" />;
+  if (subs === null) return <Centered loading />;
 
-  const hasCardSubscription = subs?.some((s) => s.card && s.status !== 'cancelled' && s.status !== 'incomplete');
+  const hasCardSubscription = subs.some((s) => s.card && s.status !== 'cancelled' && s.status !== 'incomplete');
 
   return (
     <FlatList
-      data={subs ?? []}
+      {...listProps}
+      data={subs}
       keyExtractor={(s) => String(s.id)}
+      contentContainerStyle={styles.content}
       ListHeaderComponent={
-        <View style={styles.header}>
-          <Text style={styles.title}>サブスク</Text>
-          {hasCardSubscription && <Pressable onPress={openPortal} style={styles.btn}><Text>支払いカードの変更</Text></Pressable>}
-          {err && <Text style={{ color: '#dc2626', width: '100%' }}>{err}</Text>}
-        </View>
+        hasCardSubscription || err ? (
+          <View style={{ marginBottom: space.sm }}>
+            {hasCardSubscription && <Button title="支払いカードの変更" onPress={openPortal} variant="secondary" size="sm" style={{ alignSelf: 'flex-start' }} />}
+            <ErrorText>{err}</ErrorText>
+          </View>
+        ) : undefined
       }
-      ListEmptyComponent={<Text style={{ padding: 16, opacity: 0.5 }}>購読中のサブスクはありません</Text>}
+      ListEmptyComponent={<Text style={[text.muted, { textAlign: 'center', marginTop: space.xl }]}>購読中のサブスクはありません</Text>}
       renderItem={({ item }) => {
         const open = item.status !== 'cancelled' && item.status !== 'incomplete';
         return (
-          <View style={styles.card}>
-            <Text style={{ fontWeight: '600' }}>{item.product.name} × {item.quantity}</Text>
-            <Text style={{ opacity: 0.6, fontSize: 12 }}>
-              {item.plan.name}{open ? ` · 次回 ${item.next_delivery_on}` : ''} · {item.status_label}
-            </Text>
-            <Text style={{ fontWeight: 'bold', marginTop: 4 }}>{yen(item.charge_cents)} <Text style={{ fontSize: 11, opacity: 0.5 }}>/ 回 (税・送料込み)</Text></Text>
+          <Card>
+            <View style={styles.head}>
+              <Text style={styles.name}>{item.product.name} × {item.quantity}</Text>
+              <Text style={[styles.status, !open && { color: palette.muted }]}>{item.status_label}</Text>
+            </View>
+            <Text style={text.muted}>{item.plan.name}{open ? ` · 次回 ${item.next_delivery_on}` : ''}</Text>
+            <Text style={styles.price}>{yen(item.charge_cents)} <Text style={text.muted}>/ 回 (税・送料込み)</Text></Text>
             {item.status === 'past_due' && (
-              <Text style={{ color: '#dc2626', fontSize: 12, marginTop: 4 }}>カードの決済ができませんでした。「支払いカードの変更」からカードを更新してください。</Text>
+              <ErrorText>カードの決済ができませんでした。「支払いカードの変更」からカードを更新してください。</ErrorText>
             )}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              {item.status === 'active' && <Pressable onPress={() => patch(item.id, 'pause')} style={styles.btn}><Text>一時停止</Text></Pressable>}
-              {item.status === 'paused' && <Pressable onPress={() => patch(item.id, 'resume')} style={styles.btn}><Text>再開</Text></Pressable>}
-              {open && <Pressable onPress={() => skip(item.id)} style={styles.btn}><Text>次回スキップ</Text></Pressable>}
+            <View style={styles.actions}>
+              {item.status === 'active' && <Button title="一時停止" onPress={() => patch(item.id, 'pause')} variant="secondary" size="sm" />}
+              {item.status === 'paused' && <Button title="再開" onPress={() => patch(item.id, 'resume')} size="sm" />}
+              {open && <Button title="次回スキップ" onPress={() => skip(item.id)} variant="secondary" size="sm" />}
               {item.status !== 'cancelled' && (
-                <Pressable onPress={() => cancel(item.id)} style={[styles.btn, { borderColor: '#dc2626' }]}>
-                  <Text style={{ color: '#dc2626' }}>{item.status === 'incomplete' ? '申し込みを取り消す' : '解約'}</Text>
-                </Pressable>
+                <Button
+                  title={item.status === 'incomplete' ? '申し込みを取り消す' : '解約'}
+                  onPress={() => confirmCancel(item.id, item.status === 'incomplete')}
+                  variant="danger"
+                  size="sm"
+                />
               )}
             </View>
-          </View>
+          </Card>
         );
       }}
     />
@@ -88,9 +103,10 @@ export default function SubscriptionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: 16 },
-  title: { fontSize: 22, fontWeight: 'bold' },
-  card: { marginHorizontal: 12, marginVertical: 4, padding: 12, borderRadius: 8, backgroundColor: '#fff' },
-  btn: { borderWidth: 1, borderColor: '#ddd', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
+  content: { padding: space.lg, paddingBottom: space.xl * 2, gap: space.sm },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginBottom: 2 },
+  name: { flex: 1, fontSize: 15, fontWeight: '600', color: palette.text },
+  status: { fontSize: 12, fontWeight: '700', color: palette.accent },
+  price: { marginTop: space.sm, fontSize: 17, fontWeight: '700', color: palette.text },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },
 });

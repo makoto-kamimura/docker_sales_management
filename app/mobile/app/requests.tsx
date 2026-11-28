@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet } from 'react-native';
-import { Link, Stack } from 'expo-router';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Stack } from 'expo-router';
 
 import { MarkdownText } from '@/components/MarkdownText';
-import { Text, View } from '@/components/Themed';
+import { ButtonLink, listProps, LoginRequired, space } from '@/components/ui';
+import { palette } from '@/constants/Colors';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { yen, fmtDate } from '@/lib/format';
@@ -11,7 +12,7 @@ import { REQUEST_KIND_LABEL as KIND_LABEL, REQUEST_STATUS_LABEL as STATUS_LABEL 
 import type { ServiceRequest } from '@/lib/types';
 import { useStorefront } from '@/lib/storefront';
 
-const ACCENT = '#ff5722';
+const ACCENT = palette.accent;
 
 export default function RequestsScreen() {
   const { token } = useAuth();
@@ -32,27 +33,27 @@ export default function RequestsScreen() {
 
   if (!token) {
     return (
-      <View style={styles.center}>
+      <>
         <Stack.Screen options={{ title: '問い合わせ・依頼' }} />
-        <Text style={{ opacity: 0.6 }}>ログインが必要です。</Text>
-        <Link href="/login" style={{ color: ACCENT, marginTop: 8 }}>ログイン →</Link>
-      </View>
+        <LoginRequired message="問い合わせ・依頼の一覧を見るには、ログインしてください。" />
+      </>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <>
       <Stack.Screen options={{ title: '問い合わせ・依頼' }} />
       <FlatList
+        {...listProps}
         data={reqs ?? []}
         keyExtractor={(r) => String(r.id)}
-        contentContainerStyle={{ padding: 16, gap: 10 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
+        contentContainerStyle={{ padding: space.lg, paddingBottom: space.xl * 2, gap: 10 }}
+        refreshControl={<RefreshControl tintColor={ACCENT} refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={
           <View style={styles.actions}>
-            <Link href={{ pathname: '/service-request', params: { kind: 'inquiry' } }} style={styles.actionBtn}>問い合わせる</Link>
+            <ButtonLink href={{ pathname: '/service-request', params: { kind: 'inquiry' } }} title="問い合わせる" size="sm" />
             {storefront?.custom_orders ? (
-              <Link href={{ pathname: '/service-request', params: { kind: 'custom' } }} style={styles.actionBtn}>オーダーメイド</Link>
+              <ButtonLink href={{ pathname: '/service-request', params: { kind: 'custom' } }} title="オーダーメイド" size="sm" variant="secondary" />
             ) : null}
           </View>
         }
@@ -81,12 +82,12 @@ export default function RequestsScreen() {
           </View>
         )}
         ListEmptyComponent={
-          <Text style={{ opacity: 0.5, textAlign: 'center', marginTop: 24 }}>
+          <Text style={{ color: palette.muted, textAlign: 'center', marginTop: 24 }}>
             {reqs === null ? '読み込み中…' : 'まだ問い合わせはありません'}
           </Text>
         }
       />
-    </View>
+    </>
   );
 }
 
@@ -95,9 +96,9 @@ function RequestBody({ body }: { body: string }) {
   const long = body.length > 240 || body.split('\n').length > 6;
   const [expanded, setExpanded] = useState(false);
   return (
-    <View style={{ backgroundColor: 'transparent' }}>
+    <View>
       <View style={[styles.bodyBox, long && !expanded && styles.bodyCollapsed]}>
-        <MarkdownText color="#2f2f2c">{body}</MarkdownText>
+        <MarkdownText color={palette.text}>{body}</MarkdownText>
       </View>
       {long ? (
         <Pressable onPress={() => setExpanded((v) => !v)} hitSlop={6} accessibilityState={{ expanded }}>
@@ -109,22 +110,19 @@ function RequestBody({ body }: { body: string }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  actions: { flexDirection: 'row', gap: 10, marginBottom: 6 },
-  actionBtn: { color: '#fff', backgroundColor: ACCENT, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, overflow: 'hidden', fontWeight: '600' },
-  card: { padding: 14, borderRadius: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: '#dededa' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: 6 },
+  card: { padding: 14, borderRadius: 14, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   kind: { fontSize: 11, fontWeight: '700', color: ACCENT, letterSpacing: 1 },
-  status: { fontSize: 12, fontWeight: '600', color: '#1b1b19' },
-  product: { marginTop: 6, fontWeight: '600', color: '#1b1b19' },
-  body: { marginTop: 4, color: '#2f2f2c' },
+  status: { fontSize: 12, fontWeight: '600', color: palette.text },
+  product: { marginTop: 6, fontSize: 15, fontWeight: '600', color: palette.text },
+  body: { marginTop: 4, fontSize: 14, lineHeight: 21, color: palette.text },
   bodyBox: { marginTop: 4 },
   bodyCollapsed: { maxHeight: 130, overflow: 'hidden' },
   more: { marginTop: 4, fontSize: 12, fontWeight: '700', color: ACCENT },
-  viaAi: { marginTop: 4, alignSelf: 'flex-start', fontSize: 10, fontWeight: '700', color: ACCENT, backgroundColor: 'rgba(255,87,34,0.08)', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
-  meta: { marginTop: 6, fontSize: 12, color: '#686863' },
-  date: { marginTop: 4, fontSize: 11, color: '#8c8c86' },
-  reply: { marginTop: 8, padding: 10, borderRadius: 8, backgroundColor: '#f7f7f5', borderWidth: 1, borderColor: '#ededea' },
-  replyLabel: { fontSize: 11, fontWeight: '700', color: '#686863' },
+  viaAi: { marginTop: 4, alignSelf: 'flex-start', fontSize: 10, fontWeight: '700', color: ACCENT, backgroundColor: palette.accentSoft, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
+  meta: { marginTop: 6, fontSize: 12, color: palette.muted },
+  date: { marginTop: 4, fontSize: 11, color: palette.placeholder },
+  reply: { marginTop: 8, padding: 10, borderRadius: 8, backgroundColor: palette.background, borderWidth: 1, borderColor: palette.subtle },
+  replyLabel: { fontSize: 11, fontWeight: '700', color: palette.muted },
 });

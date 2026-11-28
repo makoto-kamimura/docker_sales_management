@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 
-import { Text, View } from '@/components/Themed';
+import { Button, Card, Centered, ErrorText, LoginRequired, Option, Row, Screen, SectionTitle, space, text, TextLink } from '@/components/ui';
+import { palette } from '@/constants/Colors';
 import { api, jsonBody } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { yen } from '@/lib/format';
@@ -58,110 +59,95 @@ export default function CheckoutScreen() {
     }
   }
 
-  if (!token) return <Text style={{ padding: 16 }}>ログインが必要です。</Text>;
-  if (!cart) return <Text style={{ padding: 16 }}>読み込み中…</Text>;
-  const disabled = busy || cart.items.length === 0 || (needsAddress && addresses.length === 0);
+  if (!token) return <LoginRequired />;
+  if (!cart) return err ? <Centered><ErrorText>{err}</ErrorText></Centered> : <Centered loading />;
+  const disabled = cart.items.length === 0 || (needsAddress && addresses.length === 0);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
-      <Text style={styles.title}>ご注文確認</Text>
-
+    <Screen>
       {needsAddress ? (
         <>
-          <Text style={styles.h2}>お届け先</Text>
+          <SectionTitle first>お届け先</SectionTitle>
           {addresses.length === 0 ? (
-            <Text>先にアプリのアカウント画面で住所を登録してください。</Text>
+            <Card tone="subtle"><Text style={text.small}>お届け先の住所が登録されていません。Web 版のアカウントの画面で住所を登録してから、もう一度お試しください。</Text></Card>
           ) : (
             addresses.map((a) => (
-              <Pressable key={a.id} onPress={() => setAddressId(a.id)} style={[styles.address, a.id === addressId && styles.selected]}>
-                <Text style={{ fontWeight: '600' }}>{a.recipient}</Text>
-                <Text style={{ fontSize: 12, opacity: 0.7 }}>〒{a.postal_code} {a.prefecture}{a.city}{a.line1}</Text>
-              </Pressable>
+              <Option key={a.id} title={a.recipient} note={`〒${a.postal_code} ${a.prefecture}${a.city}${a.line1}`}
+                      active={a.id === addressId} onPress={() => setAddressId(a.id)} />
             ))
           )}
         </>
       ) : (
         <>
-          <Text style={styles.h2}>お届け方法</Text>
-          <Text style={{ fontSize: 13, opacity: 0.7 }}>ダウンロード (配送なし・送料無料)。お支払い確認後、注文詳細からダウンロードできます。</Text>
+          <SectionTitle first>お届け方法</SectionTitle>
+          <Card tone="subtle"><Text style={text.small}>ダウンロード (配送なし・送料無料)。お支払いの確認後、注文詳細からダウンロードできます。</Text></Card>
         </>
       )}
 
-      <Text style={styles.h2}>明細</Text>
-      {cart.items.map((i) => (
-        <View key={i.id} style={styles.row}>
-          <Text style={{ flex: 1 }}>{i.name} {i.is_digital ? '(データ)' : `× ${i.quantity}`}</Text>
-          <Text>{yen(i.line_total_cents)}</Text>
-        </View>
-      ))}
-      <View style={[styles.row, { marginTop: 12 }]}>
-        <Text style={{ flex: 1, opacity: 0.7 }}>小計</Text><Text>{yen(cart.subtotal_cents)}</Text>
-      </View>
-      <View style={styles.row}><Text style={{ flex: 1, opacity: 0.7 }}>消費税</Text><Text>{yen(cart.tax_cents)}</Text></View>
-      <View style={styles.row}><Text style={{ flex: 1, opacity: 0.7 }}>送料</Text><Text>{yen(cart.shipping_cents)}</Text></View>
-      <View style={styles.row}>
-        <Text style={{ flex: 1, fontWeight: 'bold' }}>お支払い金額（税込）</Text>
-        <Text style={{ fontWeight: 'bold' }}>{yen(cart.total_cents)}</Text>
-      </View>
+      <SectionTitle>明細</SectionTitle>
+      <Card>
+        {cart.items.map((i) => (
+          <Row key={i.id} label={`${i.name} ${i.is_digital ? '(データ)' : `× ${i.quantity}`}`} value={yen(i.line_total_cents)} />
+        ))}
+        <View style={styles.divider} />
+        <Row label="小計" value={yen(cart.subtotal_cents)} />
+        <Row label="消費税" value={yen(cart.tax_cents)} />
+        <Row label="送料" value={yen(cart.shipping_cents)} />
+        <View style={styles.divider} />
+        <Row label="お支払い金額（税込）" value={yen(cart.total_cents)} strong />
+      </Card>
 
       {cardEnabled && !free && (
         <>
-          <Text style={styles.h2}>お支払い方法</Text>
+          <SectionTitle>お支払い方法</SectionTitle>
           {([
             ['card', 'クレジットカード', '決済サービス (Stripe) の画面でカード情報を入力します。カード情報はアプリに保存しません。'],
             ['transfer', '銀行振込など', 'ご注文後にショップからお支払い方法をご連絡します。'],
           ] as const).map(([kind, label, note]) => (
-            <Pressable key={kind} onPress={() => setPayment(kind)} accessibilityRole="radio"
-                       accessibilityState={{ checked: payment === kind }}
-                       style={[styles.address, payment === kind && styles.selected]}>
-              <Text style={{ fontWeight: '600' }}>{label}</Text>
-              <Text style={{ fontSize: 12, opacity: 0.7 }}>{note}</Text>
-            </Pressable>
+            <Option key={kind} title={label} note={note} active={payment === kind} onPress={() => setPayment(kind)} />
           ))}
         </>
       )}
 
-      <Text style={styles.h2}>ご注文前にご確認ください</Text>
-      {!free && (
-        <>
-          <Text style={styles.label}>お支払い時期</Text>
-          <Text style={styles.note}>
-            {paymentKind === 'card'
-              ? 'ご注文の確定後に開く決済画面で、クレジットカードでお支払いいただきます。'
-              : notice?.transfer_payment_due || 'ご注文後にショップから振込先をご連絡します。'}
-          </Text>
-        </>
-      )}
-      <Text style={styles.label}>お届け時期</Text>
-      {needsAddress && <Text style={styles.note}>{notice?.shipping_lead_time || '入金確認後に制作・発送します。'}</Text>}
-      {cart.items.some((i) => i.is_digital) && (
-        <Text style={styles.note}>3Dデータ・DIY設計図は、お支払いの確認後すぐに注文詳細からダウンロードできます。</Text>
-      )}
-      {notice?.returns_policy ? (
-        <>
-          <Text style={styles.label}>返品・交換・キャンセル</Text>
-          <Text style={styles.note}>{notice.returns_policy}</Text>
-        </>
-      ) : null}
-      <Pressable onPress={openLegalNotice} accessibilityRole="link">
-        <Text style={{ color: '#ff5722', fontSize: 12, marginTop: 8 }}>特定商取引法に基づく表記 →</Text>
-      </Pressable>
+      <SectionTitle>ご注文前にご確認ください</SectionTitle>
+      <Card tone="subtle">
+        {!free && (
+          <>
+            <Text style={styles.label}>お支払い時期</Text>
+            <Text style={text.small}>
+              {paymentKind === 'card'
+                ? 'ご注文の確定後に開く決済画面で、クレジットカードでお支払いいただきます。'
+                : notice?.transfer_payment_due || 'ご注文後にショップから振込先をご連絡します。'}
+            </Text>
+          </>
+        )}
+        <Text style={styles.label}>お届け時期</Text>
+        {needsAddress && <Text style={text.small}>{notice?.shipping_lead_time || '入金確認後に制作・発送します。'}</Text>}
+        {cart.items.some((i) => i.is_digital) && (
+          <Text style={text.small}>3Dデータ・DIY設計図は、お支払いの確認後すぐに注文詳細からダウンロードできます。</Text>
+        )}
+        {notice?.returns_policy ? (
+          <>
+            <Text style={styles.label}>返品・交換・キャンセル</Text>
+            <Text style={text.small}>{notice.returns_policy}</Text>
+          </>
+        ) : null}
+        <TextLink onPress={openLegalNotice}>特定商取引法に基づく表記 →</TextLink>
+      </Card>
 
-      {err && <Text style={{ color: '#dc2626', marginTop: 8 }}>{err}</Text>}
-      <Pressable onPress={place} disabled={disabled} style={[styles.cta, disabled && { opacity: 0.5 }]}>
-        <Text style={{ color: '#fff' }}>{paymentKind === 'card' ? '上記の内容で注文を確定し、カードで支払う' : '上記の内容で注文を確定する'}</Text>
-      </Pressable>
-    </ScrollView>
+      <ErrorText>{err}</ErrorText>
+      <Button
+        title={paymentKind === 'card' ? '注文を確定し、カードで支払う' : '上記の内容で注文を確定する'}
+        onPress={place}
+        busy={busy}
+        disabled={disabled}
+        style={{ marginTop: space.xl }}
+      />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: 'bold' },
-  h2: { marginTop: 16, fontWeight: 'bold' },
-  address: { padding: 10, borderWidth: 1, borderColor: '#ddd', borderRadius: 6, marginTop: 6 },
-  selected: { borderColor: '#111', backgroundColor: '#f5f5f5' },
-  row: { flexDirection: 'row', paddingVertical: 4 },
-  label: { marginTop: 8, fontSize: 12, fontWeight: '600', opacity: 0.6 },
-  note: { fontSize: 13, marginTop: 2 },
-  cta: { marginTop: 16, backgroundColor: '#111', padding: 14, borderRadius: 8, alignItems: 'center' },
+  divider: { height: 1, backgroundColor: palette.subtle, marginVertical: space.sm },
+  label: { marginTop: space.md, marginBottom: 2, fontSize: 12, fontWeight: '700', color: palette.muted },
 });

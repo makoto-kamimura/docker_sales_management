@@ -24,6 +24,12 @@ export const DIGITAL_FLOW: OrderStatus[] = ['received', 'paid', 'completed'];
 
 export const REQUEST_KIND_LABEL: Record<string, string> = { inquiry: '問い合わせ', custom: 'オーダーメイド' };
 
+/** 種別ごとに選べるステータス */
+export const REQUEST_STATUSES: Record<string, string[]> = {
+  inquiry: ['pending', 'answered', 'closed'],
+  custom: ['pending', 'quoted', 'in_progress', 'completed', 'cancelled'],
+};
+
 export const REQUEST_STATUS_LABEL: Record<string, string> = {
   pending: '受付待ち', answered: '回答済み', closed: '解決',
   quoted: '見積提示', in_progress: '制作中', completed: '完了', cancelled: 'キャンセル',

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Alert, StyleSheet, Text } from 'react-native';
 
-import { Text, View } from '@/components/Themed';
+import { Button as UiButton, Card, space } from '@/components/ui';
+import { palette } from '@/constants/Colors';
 import { useAuth } from '@/lib/auth';
 import { fetchSsoIdentities, setSsoOnly, signInWithSso, SSO_COPY, unlinkSso, type SsoIdentities } from '@/lib/sso';
 
@@ -41,7 +42,7 @@ export function SsoSection() {
     ]);
 
   return (
-    <View style={styles.box}>
+    <Card style={styles.box}>
       <Text style={styles.title}>{SSO_COPY.linkTitle(name)}</Text>
       <Text style={styles.help}>{SSO_COPY.linkDescription(name)}</Text>
       {sso ? (
@@ -71,22 +72,20 @@ export function SsoSection() {
       ) : (
         <Text style={styles.body}>{SSO_COPY.demoDenied(name)}</Text>
       )}
-    </View>
+    </Card>
   );
 }
 
 function Button({ title, onPress, disabled }: { title: string; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={[styles.button, disabled && { opacity: 0.5 }]}>
-      <Text>{title}</Text>
-    </Pressable>
+    <UiButton title={title} onPress={onPress} disabled={disabled} variant="secondary" size="sm" style={styles.button} />
   );
 }
 
 const styles = StyleSheet.create({
-  box: { marginTop: 16, padding: 12, borderWidth: 1, borderColor: '#ddd', borderRadius: 8 },
-  title: { fontWeight: '600', fontSize: 15 },
-  help: { fontSize: 12, opacity: 0.6, marginTop: 6 },
-  body: { marginTop: 8 },
-  button: { marginTop: 10, padding: 10, borderWidth: 1, borderColor: '#ccc', borderRadius: 6, alignItems: 'center' },
+  box: { marginTop: space.md },
+  title: { fontWeight: '700', fontSize: 15, color: palette.text },
+  help: { fontSize: 12, lineHeight: 17, color: palette.muted, marginTop: 6 },
+  body: { marginTop: space.sm, fontSize: 14, color: palette.text },
+  button: { marginTop: 10 },
 });

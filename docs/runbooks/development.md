@@ -168,7 +168,7 @@ EXPO_HOST=localhost
 Expo は Docker と相性が悪い (USB接続・Bluetooth ペアリング・iOS シミュレータ等)。実機開発が本格化したらホスト直接実行を推奨:
 
 ```bash
-# ホストに Node 20+ をインストール後
+# ホストに Node 22.13+ をインストール後
 cd docker_sales_management/app/mobile
 npm install
 EXPO_PUBLIC_API_BASE=http://<開発PC LAN IP>/api npx expo start

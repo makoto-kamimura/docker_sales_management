@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
-import { Link, Stack, router, useLocalSearchParams } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 
-import { Text, View } from '@/components/Themed';
+import { Button, Card, Chip, ErrorText, Field, Screen, space, TextLink } from '@/components/ui';
+import { palette } from '@/constants/Colors';
 import { api, jsonBody } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useConciergeSettings } from '@/lib/concierge';
 import { yen } from '@/lib/format';
 import type { Order, Product, RequestKind } from '@/lib/types';
-
-const ACCENT = '#ff5722';
 
 // 問い合わせ (inquiry) / オーダーメイド制作依頼 (custom)
 export default function ServiceRequestScreen() {
@@ -71,29 +70,26 @@ export default function ServiceRequestScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ padding: 16 }}>
+    <Screen>
       <Stack.Screen options={{ title }} />
 
       {/* オーダーメイドの依頼の方法は 2 つ: AIコンシェルジュと相談して依頼書にまとめる / このフォームに書く */}
       {kind === 'custom' && concierge?.enabled ? (
-        <View style={styles.aiCard}>
+        <Card tone="accent" style={styles.aiCard}>
           <Text style={styles.aiTitle}>AIコンシェルジュと相談してオーダー</Text>
           <Text style={styles.aiText}>
             つくりたいもののイメージを伝えると、AIが用途・サイズ・素材などを聞き取り、依頼書にまとめます。内容を確かめて「はい」を押すと、そのまま依頼できます。
           </Text>
-          <Pressable
+          <Button
+            title="AIコンシェルジュを通してオーダーする"
             onPress={() => router.push({
               pathname: '/(tabs)/chat',
               params: { start: 'custom_order', n: String(Date.now()), product_name: menu.find((m) => m.id === productId)?.name ?? '' },
             })}
-            style={styles.aiButton}
-            accessibilityRole="button"
-          >
-            <Text style={{ color: '#fff', fontWeight: '700' }}>AIコンシェルジュを通してオーダーする</Text>
-          </Pressable>
-          <Text style={styles.aiOr}>または フォームに書いて依頼</Text>
-        </View>
+          />
+        </Card>
       ) : null}
+      {kind === 'custom' && concierge?.enabled ? <Text style={styles.or}>または、フォームに書いて依頼</Text> : null}
 
       {!token && (
         <Text style={styles.notice}>送信にはログインが必要です。送信時にログイン画面へ移動します。</Text>
@@ -123,60 +119,41 @@ export default function ServiceRequestScreen() {
         )
       )}
 
-      <Text style={styles.label}>{kind === 'custom' ? '作りたいもの' : '件名'}</Text>
-      <TextInput value={subject} onChangeText={setSubject} style={styles.input}
-                 placeholder={kind === 'custom' ? '例: イニシャル入りの名刺入れ' : '例: 納期について'} />
+      <Card>
+        <Field label={kind === 'custom' ? '作りたいもの' : '件名'} value={subject} onChangeText={setSubject}
+               placeholder={kind === 'custom' ? '例: イニシャル入りの名刺入れ' : '例: 納期について'} />
 
-      {kind === 'custom' && (
-        <>
-          <Text style={styles.label}>希望納期（任意）</Text>
-          <TextInput value={preferredAt} onChangeText={setPreferredAt} style={styles.input} placeholder="例: 2026-10-01" />
-          <Text style={styles.label}>ご予算（円・任意）</Text>
-          <TextInput value={budget} onChangeText={setBudget} keyboardType="number-pad" style={styles.input} placeholder="例: 8000" />
-        </>
-      )}
+        {kind === 'custom' && (
+          <>
+            <Field label="希望納期（任意）" value={preferredAt} onChangeText={setPreferredAt} placeholder="例: 2026-10-01" />
+            <Field label="ご予算（円・任意）" value={budget} onChangeText={setBudget} keyboardType="number-pad" placeholder="例: 8000" />
+          </>
+        )}
 
-      <Text style={styles.label}>{kind === 'custom' ? 'ご依頼内容（サイズ・素材・色・数量など）' : 'お問い合わせ内容'}</Text>
-      <TextInput value={body} onChangeText={setBody} multiline style={[styles.input, styles.textarea]}
-                 placeholder={kind === 'custom' ? '例: ヌメ革の名刺入れに「H.S」と刻印してほしい' : '例: いつ頃発送になりますか？'} />
+        <Field label={kind === 'custom' ? 'ご依頼内容（サイズ・素材・色・数量など）' : 'お問い合わせ内容'} value={body} onChangeText={setBody} multiline
+               placeholder={kind === 'custom' ? '例: ヌメ革の名刺入れに「H.S」と刻印してほしい' : '例: いつ頃発送になりますか？'} />
 
-      <Text style={styles.label}>連絡先電話番号（任意）</Text>
-      <TextInput value={phone} onChangeText={setPhone} keyboardType="phone-pad" style={styles.input} placeholder="090-0000-0000" />
+        <Field label="連絡先電話番号（任意）" value={phone} onChangeText={setPhone} keyboardType="phone-pad"
+               textContentType="telephoneNumber" autoComplete="tel" placeholder="090-0000-0000" />
+      </Card>
 
-      {err && <Text style={styles.err}>{err}</Text>}
+      <ErrorText>{err}</ErrorText>
 
-      <Pressable onPress={submit} disabled={busy} style={styles.button}>
-        <Text style={{ color: '#fff', fontWeight: '600' }}>{busy ? '送信中…' : (kind === 'custom' ? '制作を依頼する' : '送信する')}</Text>
-      </Pressable>
+      <Button title={kind === 'custom' ? '制作を依頼する' : '送信する'} onPress={submit} busy={busy} style={{ marginTop: space.xl }} />
 
-      <Link href="/requests" style={styles.link}>問い合わせ一覧を見る →</Link>
-    </ScrollView>
-  );
-}
-
-function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} style={[styles.chip, active && styles.chipActive]}>
-      <Text style={{ fontSize: 12, color: active ? '#fff' : '#1b1b19' }}>{label}</Text>
-    </Pressable>
+      <View style={{ marginTop: space.lg, alignItems: 'center' }}>
+        <TextLink href="/requests">問い合わせ一覧を見る →</TextLink>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  aiCard: { padding: 14, borderRadius: 12, borderWidth: 1, borderColor: ACCENT, marginBottom: 16, gap: 8 },
-  aiTitle: { fontWeight: '700', fontSize: 15 },
-  aiText: { fontSize: 12, lineHeight: 18, opacity: 0.75 },
-  aiButton: { backgroundColor: ACCENT, padding: 12, borderRadius: 10, alignItems: 'center' },
-  aiOr: { fontSize: 11, opacity: 0.55, textAlign: 'center', marginTop: 4 },
-  notice: { fontSize: 12, color: '#686863', backgroundColor: '#ededea', padding: 10, borderRadius: 8, marginBottom: 12 },
-  label: { marginTop: 14, fontSize: 12, fontWeight: '600', color: '#686863' },
-  input: { borderWidth: 1, borderColor: '#dededa', borderRadius: 8, padding: 10, marginTop: 4, backgroundColor: '#fff' },
-  textarea: { minHeight: 96, textAlignVertical: 'top' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  chip: { borderWidth: 1, borderColor: '#dededa', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#fff' },
-  chipActive: { backgroundColor: ACCENT, borderColor: ACCENT },
-  err: { color: '#dc2626', marginTop: 12 },
-  button: { marginTop: 20, backgroundColor: ACCENT, padding: 14, borderRadius: 10, alignItems: 'center' },
-  link: { color: ACCENT, marginTop: 16, textAlign: 'center' },
+  aiCard: { marginBottom: space.sm, gap: space.sm },
+  aiTitle: { fontWeight: '700', fontSize: 15, color: palette.text },
+  aiText: { fontSize: 13, lineHeight: 19, color: palette.textSub },
+  or: { fontSize: 12, color: palette.muted, textAlign: 'center', marginVertical: space.md },
+  notice: { fontSize: 13, lineHeight: 19, color: palette.textSub, backgroundColor: palette.subtle, padding: space.md, borderRadius: 8, marginBottom: space.md },
+  label: { marginTop: space.md, marginBottom: 6, fontSize: 13, fontWeight: '600', color: palette.textSub },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: space.md },
 });

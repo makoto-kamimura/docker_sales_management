@@ -1,8 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ApiError, api, jsonBody, setAuthRefresher } from "./api";
+import type { Permission, Role } from "./permissions";
 
-type User = { id: number; email: string; name: string; role: "member" | "admin" };
+/** permissions は実際に持っている権限 (管理者は全権限) */
+export type User = { id: number; email: string; name: string; role: Role; permissions?: Permission[] };
 type Tokens = { access_token: string; refresh_token: string };
 type AuthState = {
   user: User | null;
@@ -72,6 +74,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const { access_token, user } = JSON.parse(saved);
           setToken(access_token);
           setUser(user);
+          // ロール・権限は管理者が変更し得るので、保存済みのユーザー情報を最新にする (トークン切れなら更新される)
+          api<User>("/me", { auth: access_token })
+            .then(async (me) => {
+              const current = await AsyncStorage.getItem(KEY);
+              if (!current) return; // ログアウト済み
+              setUser(me);
+              await AsyncStorage.setItem(KEY, JSON.stringify({ ...JSON.parse(current), user: me }));
+            })
+            .catch(() => { /* 更新できなければ refreshAccessToken がログアウトさせる */ });
         }
       } finally {
         setLoading(false);

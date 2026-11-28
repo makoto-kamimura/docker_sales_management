@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput } from 'react-native';
-import { Link } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View, type TextInputInstance } from 'react-native';
 
-import { Text, View } from '@/components/Themed';
+import { Button, Card, ErrorText, Field, Screen, space, TextLink } from '@/components/ui';
+import { palette } from '@/constants/Colors';
 import { useAuth } from '@/lib/auth';
 import { routeAfterLogin } from '@/lib/concierge';
 import { fetchSsoName, signInWithSso, SSO_COPY } from '@/lib/sso';
@@ -14,6 +14,7 @@ export default function LoginScreen() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sso, setSso] = useState<string | null>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   useEffect(() => {
     fetchSsoName().then(setSso);
@@ -35,6 +36,7 @@ export default function LoginScreen() {
   }
 
   async function submit() {
+    if (busy) return;
     setErr(null); setBusy(true);
     try {
       await login(email, password);
@@ -47,33 +49,59 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>メール</Text>
-      <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" style={styles.input} />
-      <Text style={styles.label}>パスワード</Text>
-      <TextInput value={password} onChangeText={setPassword} secureTextEntry style={styles.input} />
-      {err && <Text style={{ color: '#dc2626', marginTop: 8 }}>{err}</Text>}
-      <Pressable onPress={submit} disabled={busy} style={styles.button}>
-        <Text style={{ color: '#fff' }}>{busy ? '...' : 'ログイン'}</Text>
-      </Pressable>
+    <Screen>
+      <View style={styles.head}>
+        <Text style={styles.lead}>CraftFlow のアカウントでログインします。</Text>
+      </View>
+      <Card>
+        <Field
+          label="メールアドレス"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          textContentType="username"
+          autoComplete="email"
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          submitBehavior="submit"
+          placeholder="you@example.com"
+        />
+        <Field
+          ref={passwordRef}
+          label="パスワード"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          textContentType="password"
+          autoComplete="current-password"
+          returnKeyType="go"
+          onSubmitEditing={submit}
+        />
+        <ErrorText>{err}</ErrorText>
+        <Button title="ログイン" onPress={submit} busy={busy} disabled={!email || !password} style={{ marginTop: space.xl }} />
+      </Card>
       {sso && (
-        <>
-          <Text style={{ marginTop: 16, textAlign: 'center', opacity: 0.6 }}>{SSO_COPY.or}</Text>
-          <Pressable onPress={ssoLogin} disabled={busy} style={styles.ssoButton}>
-            <Text>{SSO_COPY.login(sso)}</Text>
-          </Pressable>
-          <Text style={{ marginTop: 6, fontSize: 12, opacity: 0.6, textAlign: 'center' }}>{SSO_COPY.loginHint(sso)}</Text>
-        </>
+        <View style={styles.sso}>
+          <Text style={styles.or}>{SSO_COPY.or}</Text>
+          <Button title={SSO_COPY.login(sso)} onPress={ssoLogin} disabled={busy} variant="secondary" />
+          <Text style={styles.hint}>{SSO_COPY.loginHint(sso)}</Text>
+        </View>
       )}
-      <Link href="/register" style={{ color: '#2563eb', marginTop: 12, textAlign: 'center' }}>会員登録はこちら</Link>
-    </View>
+      <View style={styles.footer}>
+        <Text style={styles.hint}>はじめての方は</Text>
+        <TextLink href="/register">会員登録はこちら →</TextLink>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20 },
-  label: { marginTop: 12, fontSize: 12, opacity: 0.6 },
-  input: { borderWidth: 1, borderColor: '#ddd', borderRadius: 6, padding: 10, marginTop: 4 },
-  button: { marginTop: 16, backgroundColor: '#111', padding: 12, borderRadius: 6, alignItems: 'center' },
-  ssoButton: { marginTop: 8, borderWidth: 1, borderColor: '#111', padding: 12, borderRadius: 6, alignItems: 'center' },
+  head: { marginBottom: space.md },
+  lead: { fontSize: 14, color: palette.textSub },
+  sso: { marginTop: space.xl, gap: space.sm },
+  or: { textAlign: 'center', fontSize: 12, color: palette.muted },
+  hint: { textAlign: 'center', fontSize: 12, lineHeight: 17, color: palette.muted },
+  footer: { marginTop: space.xl, alignItems: 'center' },
 });
