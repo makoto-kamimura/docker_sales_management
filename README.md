@@ -118,7 +118,7 @@ flowchart LR
 | `materials` | 素材・キット | 物販（サブスク対象にもできる） |
 | `custom` | オーダーメイド | 依頼制。カートには入らず、依頼フォームか AIコンシェルジュでの相談へ誘導する（[第13章](#13-問い合わせオーダーメイド依頼)） |
 
-カテゴリごとに「販売中」かを切り替えられる（[第7章](#7-商品カテゴリ検索)）。たとえば3Dモデルデータだけを売る、といった店の形にできる。
+上の表は初期のカテゴリ。管理画面の「カテゴリの設定」で、追加・名前などの変更・並べ替え・削除と、カテゴリごとの「販売中」の切り替えができる（[第7章](#7-商品カテゴリ検索)）。たとえば3Dモデルデータだけを売る、といった店の形にできる。
 
 ## 2. 用語
 
@@ -238,7 +238,7 @@ flowchart LR
 
 | グループ（権限） | パス | 画面 |
 |---|---|---|
-| 販売 | `/admin/products` | 商品管理（登録・編集・削除、画像、3Dデータ、在庫数） |
+| 販売 | `/admin/products` | 商品管理（登録・編集・削除、画像、3Dデータ、在庫数）とカテゴリの設定 |
 | 販売 | `/admin/dashboard` | 売上・分析 |
 | 制作 | `/admin/production` | 制作ボード（Kanban） |
 | 制作 | `/admin/materials` | 材料管理・商品レシピ |
@@ -287,7 +287,12 @@ Expo で作る**顧客向け**のアプリ。スタッフ・管理者には、�
 カテゴリは[1.2節](#12-取り扱いカテゴリ)のとおり。
 
 - 公開日（`published_at`）を過ぎ、販売中のカテゴリに属する商品（店頭に並んでいる商品）だけを一覧に出す。
-- **販売するカテゴリの切り替え**：販売権限のスタッフが、商品管理の画面でカテゴリごとに「販売中 / 停止中」を切り替える（[16.3節](#163-商品管理)）。止めたカテゴリについて、次のようになる。商品とデータは消えず、販売に戻せばそのまま並ぶ。
+- **カテゴリの設定**：販売権限のスタッフが、商品管理の画面の「カテゴリの設定」で、カテゴリを追加・変更・並べ替え・削除する（[16.3節](#163-商品管理)）。
+  - 項目は、名前・英字の見出し（`label`。トップの「取り扱い」のカードに出す）・ひとこと説明（`description`）・slug（URL とコードの出し分けに使う。追加するときだけ決め、あとから変えない）。
+  - 並び順は、店頭のメニュー・トップの「取り扱い」・検索の絞り込みに使う（▲▼ で 1 つずつ動かす）。
+  - 追加したカテゴリは「停止中」で作る（商品を並べてから販売に切り替える）。
+  - 削除できるのは、商品が 0 件で、コードが slug で使っていないカテゴリだけ（`custom`・`3d-prints`・`3d-models`・`diy-plans` は消せない。止めることはできる）。
+- **販売するカテゴリの切り替え**：同じ「カテゴリの設定」で、カテゴリごとに「販売中 / 停止中」を切り替える。止めたカテゴリについて、次のようになる。商品とデータは消えず、販売に戻せばそのまま並ぶ。
   - 商品は一覧・検索・詳細に出ず、カートに入れられない。止める前にカートに入れていた商品は注文できない。
   - Web・モバイルのメニューやトップのカテゴリの案内から外れる。画面は `GET /storefront`（販売中のカテゴリ・オーダーメイドの受付・定期便を申し込めるか）を見て出し分ける。
   - `custom` を止めると、オーダーメイドの依頼の受付を休止する（依頼画面は休止中の案内を出し、API は `422`）。問い合わせは受け付ける。
@@ -533,7 +538,7 @@ received   paid       awaiting_   in_        inspection ready_to_  shipped    co
 
 ### 16.3 商品管理
 
-販売権限で使う。販売するカテゴリの切り替え（[第7章](#7-商品カテゴリ検索)）、商品の登録・編集・削除（SKU・名前・説明・価格・カテゴリ・タグ・サブスク対象・デジタル商品 / 利用許諾）、画像アップロード、3Dデータの登録、在庫数の更新。
+販売権限で使う。カテゴリの設定（追加・変更・並べ替え・削除と、販売の切り替え。[第7章](#7-商品カテゴリ検索)）、商品の登録・編集・削除（SKU・名前・説明・価格・カテゴリ・タグ・サブスク対象・デジタル商品 / 利用許諾）、画像アップロード、3Dデータの登録、在庫数の更新。
 
 ### 16.4 注文管理
 
@@ -856,7 +861,7 @@ LAN / tunnel / localhost の各モードと接続できないときの対処は 
 | `user_identities` | SSO の連携（`user_id`, `provider`, `subject` = 認証サーバーの `sub`, `email` は表示用）。`(provider, subject)` と `(user_id, provider)` が一意 |
 | `oauth_flows` | SSO の途中の状態（`state`・`intent`・結果コードはハッシュだけ。使ったら消す） |
 | `addresses` | 会員の住所 |
-| `categories` | 商品カテゴリ（販売中か `active`） |
+| `categories` | 商品カテゴリ（`slug`・`name`・英字の見出し `label`・説明 `description`・並び順 `position`・販売中か `active`） |
 | `products` | 商品 |
 | `product_embeddings` | pgvector の埋め込み（商品検索） |
 | `inventories` | 販売在庫 |
@@ -1240,8 +1245,8 @@ created_at / updated_at
 
 | Method | Path | 説明 |
 |---|---|---|
-| GET | `/subscription_plans` | プラン一覧 |
-| GET | `/subscriptions` | 自分のサブスク一覧 |
+| GET | `/subscription_plans[/:id]` | プラン一覧 / プラン |
+| GET | `/subscriptions[/:id]` | 自分のサブスク一覧 / サブスク |
 | POST | `/subscriptions` | 新規購読（body：`subscription_plan_id`、`product_id`、`address_id`、`quantity`、`client`）→ `201`、状態は `incomplete`、決済画面の URL `checkout_url` を含む。Stripe が未設定なら `503` |
 | PATCH | `/subscriptions/:id` | 一時停止 / 再開 / 次回日の変更（明日以降） / 配送先の変更（body：`action_type` = `pause` / `resume` / `change_next_date` / `change_address`）。申し込み手続き中・解約済みは `422 invalid_state` |
 | DELETE | `/subscriptions/:id` | 解約（申し込み手続き中なら決済画面を閉じて取り消す） |
@@ -1312,9 +1317,12 @@ created_at / updated_at
 
 | Method | Path | 説明 |
 |---|---|---|
-| GET | `/admin/categories` | カテゴリと販売中か（`active`）、公開中の商品数 |
-| PATCH | `/admin/categories/:id` | 販売の切り替え（JSON：`active`）。カテゴリの追加・名前の変更はマイグレーションで行う |
-| GET | `/admin/products` | 商品管理 |
+| GET | `/admin/categories` | カテゴリの一覧（並び順。`active`、商品数と公開中の商品数、消せるか `deletable`） |
+| POST | `/admin/categories` | カテゴリの追加（JSON：`slug`・`name`・`label`・`description`・`active`）。`active` を省くと停止中で作り、並びの最後に置く |
+| PATCH | `/admin/categories/:id` | 名前・見出し・説明の変更と、販売の切り替え（JSON：`name`・`label`・`description`・`active`）。`slug` は変えられない |
+| PATCH | `/admin/categories/:id/move` | 並べ替え（JSON：`direction` = `up` / `down`）→ 並べ替えたあとの一覧 |
+| DELETE | `/admin/categories/:id` | 削除。商品があるカテゴリと、コードが使うカテゴリは `422 category_in_use` |
+| GET | `/admin/products[/:id]` | 商品管理（一覧 / 商品） |
 | POST/PATCH/DELETE | `/admin/products[/:id]` | 商品の CRUD |
 | POST | `/admin/products/:id/image` | 商品画像のアップロード（multipart：`image`）。ActiveStorage に保存し `image_url` を更新する |
 | POST | `/admin/products/:id/model_file` | 3Dモデルデータの配布ファイルの登録（multipart：`model_file`、STL/3MF/OBJ/STEP/ZIP・最大100MB）。`is_digital` の商品のみ |
@@ -1392,7 +1400,7 @@ created_at / updated_at
 
 | # | 決定内容 |
 |---|---|
-| D1 | カテゴリは `3d-prints` / `3d-models` / `diy-plans` / `handmade` / `materials` / `custom` の6つとする（`diy-plans` は 2026-09 に追加）。ライダーズカフェ期の旧カテゴリ（coffee / parts / maintenance / system）は廃止し、注文履歴のある旧商品は非公開にして残す |
+| D1 | 初期のカテゴリは `3d-prints` / `3d-models` / `diy-plans` / `handmade` / `materials` / `custom` の6つとする（`diy-plans` は 2026-09 に追加。2026-11 からは管理画面で追加・変更できる。D23）。ライダーズカフェ期の旧カテゴリ（coffee / parts / maintenance / system）は廃止し、注文履歴のある旧商品は非公開にして残す |
 | D2 | オーダーメイド（`custom`）はカートで購入させず、依頼フォームから問い合わせと同じ仕組み（`service_requests`）で受け付ける |
 | D3 | 注文ステータスは8段階（＋キャンセル）とし、制作ボードの列と顧客のステッパーに同じものを使う。工程は飛ばす・戻すことができるが、入金確認前は制作・発送へ進めない |
 | D4 | 材料在庫は販売在庫とは別に持つ。在庫のマイナスを許容し、発注点以下を警告する。消費は「制作中」への移動で1注文1回だけ行う |
@@ -1414,6 +1422,7 @@ created_at / updated_at
 | D20 | AIコンシェルジュからのオーダーメイド依頼は、フォームと併用する。依頼書は Claude にツールで構造化した値を出させ、API が検証して決まった形の Markdown に組み立てる。提示した下書きをそのまま依頼の本文にし、「はい」のときに作り直さない（確認した内容と送られる内容を同じにする）。依頼書に個人情報は入れない。依頼は会員に紐づけ、ゲストはログインしてから同じ下書きで依頼する |
 | D21 | API は Rails 8.1 で動かす（2026-11 に、セキュリティ修正の提供が終わった 7.2 から直接上げた。手順と判断は [docs/design/plan-rails8-upgrade.md](docs/design/plan-rails8-upgrade.md)）。既定値は `load_defaults 8.1`。使っていない Action Mailbox・Action Text は読み込まない。画像の変換（variant）は使わないので `variant_processor = :disabled` にする |
 | D22 | モバイルアプリの配色はライトに固定する（`app.json` の `userInterfaceStyle` を `light`、`useColorScheme` は常に `light`）。色は `constants/Colors.ts` の `palette`（Web の CSS 変数と同じ値）から取り、画面に直書きしない。画面の部品（ボタン・入力欄・カードなど）は `components/ui.tsx` にまとめる。iOS 26 のスタックのヘッダーは透けて中身の上に重なるので、スタックの画面は根元をスクロールにして `contentInsetAdjustmentBehavior="automatic"` で重なりを避ける |
+| D23 | カテゴリは管理画面で追加・変更・並べ替え・削除できるようにする（2026-11。それまではコードとシードで決めていた）。slug は URL とコードの出し分けに結びつくので、作ったあとは変えない。コードが slug で使うカテゴリ（`custom`・`3d-prints`・`3d-models`・`diy-plans`）と、商品があるカテゴリは消せない（販売を止めることはできる）。トップの「取り扱い」の見出しと説明も、Web に直書きせずカテゴリに持たせる |
 
 ## 25. 未決事項
 
