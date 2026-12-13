@@ -739,6 +739,9 @@ LAN / tunnel / localhost の各モードと接続できないときの対処は 
 |---|---|
 | `scan_ruby` | Brakeman（Rails の静的解析） |
 | `lint` | RuboCop |
+| `test` | RSpec。サービスに pgvector の PostgreSQL 16 を立て、`db:create db:schema:load` のあとに実行する。組み立て方法の PDF のテストのため、日本語フォント（IPAex ゴシック）を入れる |
+| `web` | Node 24 で `npm ci` → `npm run lint` → `tsc --noEmit` → `npm run build` |
+| `mobile` | Node 24 で `npm ci` → `tsc --noEmit` |
 | `automation-guard` | AI エージェントの PR（ブランチ `claude/`）だけ。認証・スキーマ・依存・`platform/`・`.github/`・`docs/automation/` などに触れていたら落とす（`automation-guard.yml`。`pull_request_target` で `main` の定義のまま動かし、PR のコードは取り出さない） |
 
 不具合・要望は GitHub の Issue で受け付ける（`.github/ISSUE_TEMPLATE/` のテンプレートを使う）。運用者が Issue にラベル `ai-fix` を付けるか、所有者が自分で Issue を立てると、Claude Code のルーティンが内容を分析し、仕様と違う動作や仕様にない要望なら修正の下書きの PR を作る（仕様どおりの動作などはコメントで答える）。マージは運用者が行う。手順は [docs/automation/](docs/automation/README.md) にある。脆弱性は Issue に書かず、GitHub の非公開の報告（Security → Report a vulnerability）で送ってほしい（ルーティンは脆弱性と読める Issue には何も書かない）。
