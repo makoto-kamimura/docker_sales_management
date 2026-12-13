@@ -48,3 +48,6 @@ coverage/
 docs/qr.*
 # 本番サーバー固有の手順 (ホストのパス・本番の設定ファイル・WAF の設定など)
 *.local.md
+
+# 残タスクの一覧はローカル管理（git 管理外）
+docs/tasks/task.md
