@@ -22,7 +22,7 @@ CraftFlow は、**注文を唯一の正本にして、制作・発送・顧客�
 
 | 項目 | 内容 |
 |---|---|
-| ステータス | **実装済み・公開環境で運用中**（残りの作業は [docs/tasks/task.md](docs/tasks/task.md)、今後の予定は[第17章](#17-今後の予定)） |
+| ステータス | **実装済み・公開環境で運用中**（残りの作業は手元の `docs/tasks/task.md`（git 管理外）、今後の予定は[第17章](#17-今後の予定)） |
 | 作成者 | **Makoto Kamimura** — [@makoto-kamimura](https://github.com/makoto-kamimura) |
 | ライセンス | [MIT](LICENSE) |
 
@@ -565,7 +565,7 @@ received   paid       awaiting_   in_        inspection ready_to_  shipped    co
 
 ## 17. 今後の予定
 
-主な機能はそろっている。次に作り込む候補は次のとおりで、進め方に判断が要るものは[第25章](#25-未決事項)に、細かい作業は [docs/tasks/task.md](docs/tasks/task.md) にまとめる。
+主な機能はそろっている。次に作り込む候補は次のとおりで、進め方に判断が要るものは[第25章](#25-未決事項)に、細かい作業は手元の `docs/tasks/task.md`（git 管理外）にまとめる。
 
 | 分類 | 内容 |
 |---|---|
