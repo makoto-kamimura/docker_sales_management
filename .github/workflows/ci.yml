@@ -90,6 +90,10 @@ jobs:
           ruby-version: .ruby-version
           bundler-cache: true
 
+      # 組み立て方法の PDF（AssemblyGuidePdf）が使う日本語フォント。app/api/Dockerfile と同じパッケージ
+      - name: Install the Japanese font for PDFs
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends fonts-ipaexfont-gothic
+
       - name: Prepare the test database
         run: bin/rails db:create db:schema:load
 
