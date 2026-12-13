@@ -12,6 +12,8 @@
 
 ### P0 — デプロイ反映 (コードは実装済、実行が必要)
 
+> 2026-12-13 の点検: API は起動のたびに `rails db:prepare` を流す ([bin/docker-entrypoint](../../app/api/bin/docker-entrypoint)) ので、マイグレーションは起動で適用されているはず。下の各項目は、本番で済んでいるかを一度確かめ、済んでいれば「完了済み」へ移す。
+
 - [ ] **マイグレーション** — `20260911000001_add_digital_to_products` / `20260912000001_craftflow_production`
   (注文ステータスを8段階へ移行: `pending`→`received`, `delivered`→`completed`。`service_requests` の `maintenance`/`system` は `custom` へ)
   ```bash
@@ -29,7 +31,7 @@
 - [ ] **Nginx の再読み込み** — アップロード上限を 110MB に変更済み ([nginx.conf](../../platform/nginx/nginx.conf))
 - [ ] **AIコンシェルジュの API キーを設定する** — 本番は `ANTHROPIC_API_KEY` が空のため無効 (画面に出ない)。設定したら `bin/rails ai:check` で確かめる ([runbook §3](../runbooks/development.md#3-aiコンシェルジュ-claude-api-をつなぐ))
 
-### P1 — 機能の作り込み (未着手)
+### P1 — 機能の作り込み (未着手。進め方は README の未決事項 Q1〜Q4・Q6 で決める)
 
 - [ ] **ステータス変更・回答時の顧客通知** (発送済み・問い合わせ回答をメールで。現状は画面確認のみ)
 - [ ] **オーダーメイド依頼 → 注文への変換** (見積承諾で注文を作成し、制作ボードに載せる)
@@ -50,6 +52,20 @@
 - [ ] テスト拡充 — admin 商品系の request spec
 - [ ] アクセシビリティ: 制作ボードのキーボード操作 (現状は ◀ ▶ ボタンで代替) の確認
 - [ ] **モバイル**: 日時ピッカー導入 (現状 希望納期はテキスト入力)、画像表示の最適化
+
+### 点検で見つかったもの (2026-12-13)
+
+コードと README・CI・GitHub の設定を突き合わせて見つけたもの。
+
+- [ ] **request spec の無いコントローラ** — 上の「admin 商品系」を含め、次のコントローラに request spec が無い (CI の RSpec は通っているが、ここは確かめていない)
+  - 管理: `admin/products`・`admin/orders`・`admin/categories`・`admin/materials`・`admin/product_materials`・`admin/inventories`・`admin/model_versions`・`admin/assembly_steps`・`admin/service_requests`・`admin/shop_settings`・`admin/staff`・`admin/tips`・`admin/users`・`admin/dashboard`
+  - 公開: `auth`・`me`・`addresses`・`carts`・`cart_items`・`orders`・`products`・`categories`・`downloads`・`payment_settings`・`subscription_plans`・`subscriptions`・`stripe_webhooks`
+- [ ] **Web・モバイルの自動テストが無い** — CI は lint・型チェック・ビルドだけ。購入の流れ (カート → 注文 → 決済) と制作ボードの E2E を足すかを決める
+- [ ] **`.env.example` に無い環境変数** — API が読むのに [platform/.env.example](../../platform/.env.example) にも compose にも無い: `CORS_ALLOWED_ORIGINS`・`JWT_SECRET` (無ければ `secret_key_base` を使う)・`OIDC_DISPLAY_NAME`・`OIDC_SCOPE`・`PDF_FONT_PATH`・`STRIPE_API_BASE`・`RAILS_MASTER_KEY`。既定値で動くものも、説明のために足す
+- [ ] **依存パッケージの更新の通知を有効にする** — GitHub の Dependabot alerts が無効。有効にするか、CI に依存の点検を足す
+- [ ] **MCP サーバー** — 仕様書 [mcp.md](../../mcp.md) は「未着手」。実装するときに README へ移し、`mcp.md` はリポジトリの直下から `docs/design/` へ移すかを決める
+- [ ] **画像の variant** — P2 の項目。`image_processing` は Gemfile に無い (今も原本配信)
+- [ ] **手元のメモ `docs/tasks/work.md` (git 管理外) の整理** — カテゴリの設定・登録と表示順は実装済み (管理画面のカテゴリの CRUD と並べ替え)。消してよいか確かめる
 
 ---
 
