@@ -661,7 +661,7 @@ docker_sales_management/
 | `api` | `app/api/Dockerfile` | 3000 | 起動時に `rails db:prepare` を実行してから Rails を起動する |
 | `web` | `app/web/Dockerfile` | 3001 | `npm run dev` |
 | `mobile` | `app/mobile/Dockerfile` | 8081, 19000-19002 | Expo の開発サーバー（`EXPO_HOST` で lan / tunnel / localhost） |
-| `nginx` | `nginx:1.27-alpine` | 80 | `/` → web、`/api/` と `/rails/` → api。アップロード上限は110MB |
+| `nginx` | `nginx:1.30-alpine` | 80 | `/` → web、`/api/` と `/rails/` → api。アップロード上限は110MB |
 
 - AIコンシェルジュは外部の Claude API を呼ぶので、追加のコンテナはない（[D9](#24-決定事項)）。
 - 名前付きボリューム：`postgres_data`・`bundle_cache`・`web_node_modules`・`mobile_node_modules`。
