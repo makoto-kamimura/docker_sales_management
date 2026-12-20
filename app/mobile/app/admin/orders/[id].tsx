@@ -186,7 +186,7 @@ function OrderDetailView({ id }: { id: string }) {
             <Text style={styles.eventTitle}>
               {e.from_status === e.status ? e.note : (e.from_status ? `${ORDER_STATUS_LABEL[e.from_status as OrderStatus]} → ` : '') + e.status_label}
             </Text>
-            <Text style={text.muted}>{fmtDate(e.created_at)} · {e.actor?.name ?? 'システム'}</Text>
+            <Text style={text.muted}>{fmtDate(e.created_at)} · {e.actor?.name ?? 'システム'}{e.via === 'mcp' ? ' · AI アシスタントから' : ''}</Text>
             {e.note && e.from_status !== e.status ? <Text style={text.small}>{e.note}</Text> : null}
           </View>
         ))}

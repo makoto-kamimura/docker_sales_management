@@ -11,6 +11,7 @@ import { yen } from '@/lib/format';
 import { openLegalNotice } from '@/lib/payments';
 import type { Order } from '@/lib/types';
 import { SsoSection } from '@/components/SsoSection';
+import { McpSection } from '@/components/McpSection';
 import { AdminMenu } from '@/components/admin';
 
 export default function AccountScreen() {
@@ -41,6 +42,7 @@ export default function AccountScreen() {
           </Card>
           <AdminMenu />
           <SsoSection />
+          <McpSection />
           <View style={styles.links}>
             <TextLink href="/requests">問い合わせ・依頼の一覧 →</TextLink>
             <TextLink onPress={openLegalNotice}>特定商取引法に基づく表記 →</TextLink>

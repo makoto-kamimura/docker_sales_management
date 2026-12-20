@@ -60,7 +60,11 @@ export type ServiceRequest = {
   reply: string;
   replied_at: string | null;
   product: { id: number; sku: string; name: string } | null;
-  from_concierge: boolean; // AIコンシェルジュ経由 (本文は制作依頼書の Markdown)
+  from_concierge: boolean; // AIコンシェルジュ経由
+  /** app: フォームから / concierge: AIコンシェルジュから / mcp: AI アシスタントから (MCP) */
+  via: string;
+  /** 本文が制作依頼書の Markdown (AIコンシェルジュか MCP の制作の依頼で作ったもの) */
+  drafted: boolean;
 };
 
 export type Category = {

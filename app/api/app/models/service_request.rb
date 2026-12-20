@@ -27,6 +27,11 @@ class ServiceRequest < ApplicationRecord
     ai_message_id.present?
   end
 
+  # 本文が制作依頼書の Markdown か (AI コンシェルジュの下書きか、MCP の request_custom_order で作った依頼)
+  def drafted?
+    from_concierge? || (kind == "custom" && via == "mcp")
+  end
+
   def statuses
     STATUSES.fetch(kind, [])
   end

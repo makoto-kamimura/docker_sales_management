@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { yen, fmtDate } from "@/lib/format";
 import { REQUEST_KIND_LABEL, REQUEST_STATUS_LABEL, requestStatusBadge } from "@/lib/orderStatus";
 import { LoadError } from "@/components/LoadError";
-import { ConciergeBadge, RequestBody } from "@/components/RequestBody";
+import { RequestBody, RequestViaBadge } from "@/components/RequestBody";
 import type { ServiceRequest } from "@/lib/types";
 
 export default function RequestsPage() {
@@ -50,7 +50,7 @@ export default function RequestsPage() {
                   {REQUEST_KIND_LABEL[r.kind] ?? r.kind}
                 </span>
                 <span className={`badge ${requestStatusBadge(r.status)}`}>{REQUEST_STATUS_LABEL[r.status] ?? r.status}</span>
-                {r.from_concierge && <ConciergeBadge />}
+                <RequestViaBadge via={r.via} fromConcierge={r.from_concierge} />
               </div>
               <span className="text-xs text-coffee-400">{fmtDate(r.created_at)}</span>
             </div>

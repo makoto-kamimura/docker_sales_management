@@ -27,11 +27,14 @@ class User < ApplicationRecord
   has_many :model_versions, foreign_key: :created_by_id, dependent: :nullify, inverse_of: :created_by
   has_many :tips, dependent: :destroy
   has_many :user_identities, dependent: :delete_all # SSO の連携
+  has_many :mcp_tokens, dependent: :delete_all     # AI 連携トークン (MCP)
+  has_many :mcp_call_logs, dependent: :delete_all  # AI からの操作の記録
   has_many :confirmed_tips, class_name: "Tip", foreign_key: :confirmed_by_id, dependent: :nullify, inverse_of: :confirmed_by
 
   validates :email, presence: true, uniqueness: { case_sensitive: false },
                     format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :role, inclusion: { in: ROLES }
+  validates :mcp_access, inclusion: { in: %w[off read read_write] }
   validates :name, presence: true
   validate :permissions_must_be_known
 

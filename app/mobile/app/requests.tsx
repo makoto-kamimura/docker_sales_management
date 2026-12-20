@@ -63,7 +63,7 @@ export default function RequestsScreen() {
               <Text style={styles.kind}>{KIND_LABEL[item.kind] ?? item.kind}</Text>
               <Text style={styles.status}>{STATUS_LABEL[item.status] ?? item.status}</Text>
             </View>
-            {item.from_concierge ? <Text style={styles.viaAi}>AIコンシェルジュ経由</Text> : null}
+            {item.via === 'mcp' ? <Text style={styles.viaAi}>AI アシスタント経由</Text> : item.from_concierge ? <Text style={styles.viaAi}>AIコンシェルジュ経由</Text> : null}
             {!!item.subject && <Text style={styles.product}>{item.subject}</Text>}
             <RequestBody body={item.body} />
             <Text style={styles.meta}>

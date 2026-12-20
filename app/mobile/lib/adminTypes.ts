@@ -50,6 +50,8 @@ export type OrderDetail = Omit<OrderCard, 'items'> & {
   items: { product_id: number; sku: string; name: string; quantity: number; unit_price_cents: number; line_total_cents: number; is_digital: boolean }[];
   events: {
     status: OrderStatus; status_label: string; from_status: string | null; note: string; created_at: string;
+    /** app: 画面から / mcp: AI アシスタントから (MCP の advance_production) */
+    via: string;
     actor: { id: number; name: string } | null;
   }[];
 };

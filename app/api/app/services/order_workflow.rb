@@ -16,7 +16,8 @@ class OrderWorkflow
     @actor = actor
   end
 
-  def transition!(to, note: "", carrier: nil, tracking_number: nil)
+  # via: 経路 (app = 画面 / mcp = AI アシスタント)。履歴 (order_events.via) に残す
+  def transition!(to, note: "", carrier: nil, tracking_number: nil, via: "app")
     raise Error, "不正なステータスです: #{to}" unless Order::STATUSES.include?(to)
     return @order if @order.status == to
 
@@ -31,7 +32,7 @@ class OrderWorkflow
       release_inventory! if to == "cancelled"
 
       @order.update!(status: to)
-      @order.events.create!(from_status: from, status: to, actor: @actor, note: note.to_s)
+      @order.events.create!(from_status: from, status: to, actor: @actor, note: note.to_s, via: via)
     end
 
     # デジタル商品だけの注文は制作・発送がないので入金確認と同時に完了

@@ -60,16 +60,21 @@ class CustomOrderDraft
 
   class InvalidInput < StandardError; end
 
+  # 依頼書の「経路」(どこで聞き取ったか)
+  ROUTE_CONCIERGE = "AIコンシェルジュ".freeze
+  ROUTE_MCP = "AI アシスタント（MCP）".freeze
+
   attr_reader :title, :summary, :spec, :preferred_date, :budget_yen, :reference_products,
-              :open_questions, :customer_points, :created_at
+              :open_questions, :customer_points, :created_at, :route
 
   # ツールの入力から作る。足りない・不正な値は InvalidInput (Claude に返して直させる)
-  def self.from_tool_input(input, now: Time.current)
+  def self.from_tool_input(input, now: Time.current, route: ROUTE_CONCIERGE)
     input = (input || {}).to_h.transform_keys(&:to_s)
-    new(input, now: now)
+    new(input, now: now, route: route)
   end
 
-  def initialize(input, now:)
+  def initialize(input, now:, route: ROUTE_CONCIERGE)
+    @route = route
     @title = one_line(input["title"], TITLE_LIMIT)
     @summary = one_line(input["summary"], SUMMARY_LIMIT)
     raise InvalidInput, "title と summary を入れてください" if @title.empty? || @summary.empty?
@@ -105,7 +110,7 @@ class CustomOrderDraft
       # 制作依頼書: #{escape(title)}
 
       - 書式: #{FORMAT}
-      - 経路: AIコンシェルジュ
+      - 経路: #{route}
       - 作成日時: #{created_at.strftime('%Y-%m-%d %H:%M')} (JST)
 
       ## 概要

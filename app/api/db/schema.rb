@@ -10,12 +10,12 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_11_19_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
+  enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
   enable_extension "pgcrypto"
-  enable_extension "plpgsql"
   enable_extension "vector"
 
   create_table "active_storage_attachments", force: :cascade do |t|
@@ -145,6 +145,43 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_19_000001) do
     t.index ["code"], name: "index_materials_on_code", unique: true
   end
 
+  create_table "mcp_call_logs", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "principal_kind", null: false
+    t.bigint "token_id"
+    t.string "oauth_client_id"
+    t.string "tool", null: false
+    t.boolean "ok", null: false
+    t.string "error_code"
+    t.jsonb "target_ids"
+    t.integer "duration_ms", null: false
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_mcp_call_logs_on_created_at"
+    t.index ["user_id", "created_at"], name: "index_mcp_call_logs_on_user_id_and_created_at"
+  end
+
+  create_table "mcp_idempotency_keys", primary_key: ["user_id", "tool", "request_id"], force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "tool", null: false
+    t.uuid "request_id", null: false
+    t.jsonb "result", null: false
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_mcp_idempotency_keys_on_created_at"
+  end
+
+  create_table "mcp_tokens", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.string "permission", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "last_used_at"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.index ["token_digest"], name: "index_mcp_tokens_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_mcp_tokens_on_user_id"
+  end
+
   create_table "model_assets", force: :cascade do |t|
     t.string "name", null: false
     t.text "description", default: "", null: false
@@ -215,6 +252,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_19_000001) do
     t.string "status", null: false
     t.string "note", default: "", null: false
     t.datetime "created_at", null: false
+    t.string "via", default: "app", null: false
     t.index ["actor_id"], name: "index_order_events_on_actor_id"
     t.index ["order_id"], name: "index_order_events_on_order_id"
     t.index ["status", "created_at"], name: "index_order_events_on_status_and_created_at"
@@ -321,6 +359,7 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_19_000001) do
     t.text "reply", default: "", null: false
     t.datetime "replied_at"
     t.bigint "ai_message_id"
+    t.string "via", default: "app", null: false
     t.index ["ai_message_id"], name: "index_service_requests_on_ai_message_id", unique: true
     t.index ["order_id"], name: "index_service_requests_on_order_id"
     t.index ["product_id"], name: "index_service_requests_on_product_id"
@@ -452,6 +491,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_19_000001) do
     t.text "admin_note", default: "", null: false
     t.string "permissions", default: [], null: false, array: true
     t.boolean "sso_only", default: false, null: false
+    t.string "mcp_access", default: "off", null: false
+    t.boolean "mcp_staff_tools", default: false, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["role"], name: "index_users_on_role"
   end
@@ -467,6 +508,9 @@ ActiveRecord::Schema[7.2].define(version: 2026_11_19_000001) do
   add_foreign_key "carts", "users"
   add_foreign_key "categories", "categories", column: "parent_id"
   add_foreign_key "inventories", "products"
+  add_foreign_key "mcp_call_logs", "users", on_delete: :cascade
+  add_foreign_key "mcp_idempotency_keys", "users", on_delete: :cascade
+  add_foreign_key "mcp_tokens", "users", on_delete: :cascade
   add_foreign_key "model_assets", "products"
   add_foreign_key "model_assets", "users", column: "created_by_id"
   add_foreign_key "model_photos", "model_assets"

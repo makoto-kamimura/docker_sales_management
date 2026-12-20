@@ -34,7 +34,7 @@ module Api
             },
             events: o.events.map { |e|
               { status: e.status, status_label: Order::STATUS_LABELS[e.status], from_status: e.from_status,
-                note: e.note, created_at: e.created_at, actor: e.actor && { id: e.actor.id, name: e.actor.name } }
+                note: e.note, via: e.via, created_at: e.created_at, actor: e.actor && { id: e.actor.id, name: e.actor.name } }
             },
             accepts_tips: o.accepts_tips?,
             tips: o.tips.includes(:user, :confirmed_by).recent.map { |t| tip_json(t) }

@@ -10,6 +10,7 @@ import { ORDER_FLOW, ORDER_STATUS_LABEL, orderStatusBadge, type OrderStatus } fr
 import { OrderProgress } from "@/components/OrderProgress";
 import { TipActions } from "@/components/TipActions";
 import { TipStatusBadge } from "@/components/TipBox";
+import { AiAssistantBadge } from "@/components/RequestBody";
 import type { OrderDetail, StaffUser } from "@/lib/adminTypes";
 
 export default function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -116,6 +117,7 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
                   {e.from_status === e.status ? e.note : (e.from_status ? `${ORDER_STATUS_LABEL[e.from_status as OrderStatus]} → ` : "") + e.status_label}
                 </span>
                 <span className="ml-2 text-xs text-coffee-400">{fmtDate(e.created_at)} · {e.actor?.name ?? "システム"}</span>
+                {e.via === "mcp" && <span className="ml-2"><AiAssistantBadge label="AI" /></span>}
                 {e.note && e.from_status !== e.status && <div className="text-xs text-coffee-500">{e.note}</div>}
               </li>
             ))}
