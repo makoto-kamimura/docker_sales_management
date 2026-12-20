@@ -11,7 +11,7 @@ import {
   REQUEST_KIND_LABEL, REQUEST_STATUSES, REQUEST_STATUS_LABEL, requestStatusBadge,
 } from "@/lib/orderStatus";
 import type { ServiceRequest } from "@/lib/types";
-import { ConciergeBadge, RequestBody } from "@/components/RequestBody";
+import { RequestBody, RequestViaBadge } from "@/components/RequestBody";
 
 type AdminRequest = ServiceRequest & { user: { id: number; email: string; name: string } };
 
@@ -120,7 +120,7 @@ function RequestItem({ r, onPatch }: { r: AdminRequest; onPatch: (body: Record<s
             {REQUEST_KIND_LABEL[r.kind] ?? r.kind} #{r.id}
           </span>
           <span className={`badge ${requestStatusBadge(r.status)}`}>{REQUEST_STATUS_LABEL[r.status] ?? r.status}</span>
-          {r.from_concierge && <ConciergeBadge />}
+          <RequestViaBadge via={r.via} fromConcierge={r.from_concierge} />
         </div>
         <span className="text-xs text-coffee-400">{fmtDate(r.created_at)}</span>
       </div>
@@ -133,7 +133,7 @@ function RequestItem({ r, onPatch }: { r: AdminRequest; onPatch: (body: Record<s
 
       {r.subject && <div className="text-sm font-semibold">{r.subject}</div>}
       <RequestBody body={r.body} collapsedClass="max-h-64" />
-      {r.from_concierge && <MarkdownActions id={r.id} markdown={r.body} />}
+      {r.drafted && <MarkdownActions id={r.id} markdown={r.body} />}
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-coffee-500">
         {r.order_id && <Link href={`/admin/orders/${r.order_id}`} className="text-caramel hover:underline">注文 #{r.order_id}</Link>}

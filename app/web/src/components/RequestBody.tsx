@@ -33,3 +33,18 @@ export function ConciergeBadge() {
     <span className="rounded-full bg-caramel/10 px-2 py-0.5 text-[10px] font-semibold text-caramel">AIコンシェルジュ経由</span>
   );
 }
+
+/** AI アシスタント (MCP) から作った依頼・操作の目印 */
+export function AiAssistantBadge({ label = "AI アシスタント経由" }: { label?: string }) {
+  return (
+    <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800" title="Claude などの AI アシスタントから MCP で行いました">
+      {label}
+    </span>
+  );
+}
+
+/** 依頼の経路の目印 (フォームからなら何も出さない) */
+export function RequestViaBadge({ via, fromConcierge }: { via?: string; fromConcierge: boolean }) {
+  if (via === "mcp") return <AiAssistantBadge />;
+  return fromConcierge ? <ConciergeBadge /> : null;
+}

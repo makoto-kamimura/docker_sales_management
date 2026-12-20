@@ -1,6 +1,10 @@
 Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
 
+  # MCP の保護されたリソースのメタデータ (RFC 9728。/api/v1 を付けずに公開する)
+  get "/.well-known/oauth-protected-resource", to: "api/v1/mcp#protected_resource"
+  get "/.well-known/oauth-protected-resource/api/v1/mcp", to: "api/v1/mcp#protected_resource"
+
   namespace :api do
     namespace :v1 do
       # 認証 (要件3)
@@ -19,6 +23,15 @@ Rails.application.routes.draw do
       post "me/identities/sso/intent", to: "sso#intent"
       delete "me/identities/sso", to: "sso#unlink"
       put "me/sso-only", to: "sso#sso_only"
+
+      # MCP (AI アシスタントとの連携)。MCP_ENABLED=false なら 404
+      post "mcp", to: "mcp#handle"
+      match "mcp", to: "mcp#method_not_allowed", via: %i[get delete]
+      get "me/mcp", to: "mcp_settings#show"
+      put "me/mcp_access", to: "mcp_settings#update_access"
+      get "me/mcp_tokens", to: "mcp_settings#tokens"
+      post "me/mcp_tokens", to: "mcp_settings#create_token"
+      delete "me/mcp_tokens/:id", to: "mcp_settings#revoke_token"
 
       # マイページ (要件3)
       resource :me, only: %i[show update], controller: "me" do

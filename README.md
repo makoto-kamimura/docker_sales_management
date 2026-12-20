@@ -42,7 +42,7 @@ CraftFlow は、**注文を唯一の正本にして、制作・発送・顧客�
   - [1. 概要](#1-概要) / [2. 用語](#2-用語) / [3. 利用者とロール・権限](#3-利用者とロール権限) / [4. 基本フロー](#4-基本フロー) / [5. 画面一覧](#5-画面一覧)
   - [6. 会員・認証](#6-会員認証) / [7. 商品・カテゴリ・検索](#7-商品カテゴリ検索) / [8. カート・注文・料金](#8-カート注文料金) / [9. 注文ステータスと制作フロー](#9-注文ステータスと制作フロー)
   - [10. 3Dデータ販売](#10-3dデータ販売) / [11. 3Dモデル管理](#11-3dモデル管理) / [12. 投げ銭（0円販売）](#12-投げ銭0円販売) / [13. 問い合わせ・オーダーメイド依頼](#13-問い合わせオーダーメイド依頼)
-  - [14. サブスクリプション](#14-サブスクリプション) / [15. AIコンシェルジュ](#15-aiコンシェルジュ) / [16. 管理機能](#16-管理機能) / [17. 今後の予定](#17-今後の予定)
+  - [14. サブスクリプション](#14-サブスクリプション) / [15. AIコンシェルジュ](#15-aiコンシェルジュ)（[15.1 AI アシスタントとの連携（MCP）](#151-ai-アシスタントとの連携mcp)） / [16. 管理機能](#16-管理機能) / [17. 今後の予定](#17-今後の予定)
 - [第2部 技術説明](#第2部-技術説明)
   - [18. 技術スタックとシステム構成](#18-技術スタックとシステム構成)（[クイックスタート](#185-クイックスタート)・[CI と Issue の対応](#188-ci-と-issue-の対応)を含む）
   - [19. 認証の実装](#19-認証の実装) / [20. 機能ごとの実装方針](#20-機能ごとの実装方針) / [21. データモデル](#21-データモデル) / [22. API](#22-api) / [23. 非機能要件](#23-非機能要件)
@@ -69,6 +69,7 @@ CraftFlow は、**注文を唯一の正本にして、制作・発送・顧客�
 | サブスクリプション | フィラメントなどの消耗品を、毎週・隔週・月1回の割引価格で定期お届けする |
 | 顧客管理と売上分析 | 購入履歴・よく買う商品・顧客メモ。売上・リピート率に加え、工程ごとの滞留時間・リードタイムを分析する |
 | AIコンシェルジュ | 店頭の商品を調べて作品を提案し、カートや注文の状況を踏まえて案内するチャット（Claude） |
+| AI アシスタントとの連携（MCP） | 利用者が自分の AI アシスタント（Claude・Claude Code・n8n など）から、本人の権限で商品を探す・注文の状況を見る・問い合わせや制作の依頼を送る。スタッフは制作ボード・材料・売上も見られ、制作の工程を進められる（既定はオフ） |
 | 権限で分ける管理画面 | スタッフに「販売」「制作」「注文」の権限を組み合わせて付与し、使える管理画面と API を切り替える |
 
 ## 使い方のイメージ
@@ -228,7 +229,7 @@ flowchart LR
 | `/legal/tokushoho` | 特定商取引法に基づく表記（全画面のフッターからリンク。ログイン不要・サーバーで描画。[8.2節](#82-特定商取引法に基づく表記と注文の最終確認)） |
 | `/requests` | 自分の問い合わせ・依頼と店舗の回答 |
 | `/subscriptions` | サブスクのカードでの申し込み・一時停止・再開・スキップ・解約・支払いカードの変更（Stripe の画面） |
-| `/account` | プロフィール・住所・購入済みデジタルデータ（組み立て説明書つき）・ロール / 権限の表示 |
+| `/account` | プロフィール・住所・購入済みデジタルデータ（組み立て説明書つき）・ロール / 権限の表示・SSO の連携・AI との連携（MCP。[15.1節](#151-ai-アシスタントとの連携mcp)） |
 | `/login` / `/register` | ログイン / 会員登録 |
 | （全画面右下） | AIコンシェルジュのチャット |
 
@@ -244,9 +245,9 @@ flowchart LR
 | 制作 | `/admin/materials` | 材料管理・商品レシピ |
 | 制作 | `/admin/models` / `/admin/models/[id]` | 3Dモデル一覧（プレビュー写真） / 詳細（3Dプレビュー・基本情報・販売フラグ・写真・版管理・組み立て方法と PDF 出力） |
 | 制作 | `/admin/blueprints` / `/admin/blueprints/[id]` | DIY設計図一覧 / 詳細（図面・3Dプレビュー（PDF・画像・DXF と完成品の3Dデータ）のほかは3Dモデルと同じ） |
-| 注文 | `/admin/orders` / `/admin/orders/[id]` | 注文一覧 / 注文詳細（ステータス変更・発送情報・担当・納期・履歴） |
+| 注文 | `/admin/orders` / `/admin/orders/[id]` | 注文一覧 / 注文詳細（ステータス変更・発送情報・担当・納期・履歴。AI アシスタントから進めた履歴には「AI」の印） |
 | 注文 | `/admin/customers` / `/admin/customers/[id]` | 顧客一覧 / 顧客詳細（購入履歴・よく買う商品・問い合わせ・顧客メモ） |
-| 注文 | `/admin/requests` | 問い合わせ・オーダーメイド依頼への回答・ステータス変更 |
+| 注文 | `/admin/requests` | 問い合わせ・オーダーメイド依頼への回答・ステータス変更（AIコンシェルジュ経由・AI アシスタント経由の印） |
 | 注文 | `/admin/tips` | 投げ銭（入金待ち・入金確認済みの合計、入金確認・取り消し） |
 | 設定（管理者） | `/admin/users` | スタッフ権限 |
 | 設定（管理者） | `/admin/settings` | ショップ情報（特定商取引法に基づく表記の販売者の情報・店舗の方針） |
@@ -271,6 +272,8 @@ Expo で作る**顧客向け**のアプリ。スタッフ・管理者には、�
 | （スタッフ・管理者） | — | 「Web の管理画面を開く」: 商品・材料・3Dモデル・DIY設計図・顧客・売上・設定は、アプリ内ブラウザで Web の `/admin` を開いて行う |
 
 - 権限は起動時に `GET /me` で取り直す（Web と同じ）。納期は日付の入力欄がないので `YYYY-MM-DD` で入力する。
+
+アカウントタブには、Web のマイページと同じ「AI との連携」の欄（[15.1節](#151-ai-アシスタントとの連携mcp)）を置く。作ったトークンは共有シートでコピー・保存する。
 
 サブスクタブでは、購読中のサブスクの操作と支払いカードの変更ができる（新しい申し込みは Web で行う）。決済画面はアプリ内ブラウザで開く。アカウントタブと注文確定の画面から、特定商取引法に基づく表記（Web のページ）を開ける。
 
@@ -458,6 +461,7 @@ received   paid       awaiting_   in_        inspection ready_to_  shipped    co
 - 種別ごとに使えないステータスへは変更できない。
 - オーダーメイドの依頼の方法は2つで、併用できる。
   - **フォームに書いて依頼する**（上の表の入力）。
+  - **自分の AI アシスタントから依頼する**（MCP の `request_custom_order`。[15.1節](#151-ai-アシスタントとの連携mcp)）。本文は AIコンシェルジュと同じ形の制作依頼書で、「経路: AI アシスタント（MCP）」になる。
   - **AIコンシェルジュを通して依頼する**（[第15章](#15-aiコンシェルジュ)）。依頼の画面（Web は /custom、モバイルはオーダーメイドの依頼画面）の「AIコンシェルジュを通してオーダーする」でチャットを開くと、相談の最初の発話（参考の商品から来たときは商品名入り）を自動で送る。AI が聞き取った内容を確認カードで見せ、「はい、オーダーする」で依頼を作る。AIコンシェルジュが無効なときはボタンを出さない。
 - AIコンシェルジュ経由の依頼は、本文が**制作依頼書（Markdown）**になる。別の AI やツールにそのまま渡せるように、見出しと「- 項目: 値」だけの決まった形にし、わからない項目も「未定」「指定なし」と書く。氏名・メール・電話などの個人情報は入れない（依頼の列にある）。件名・希望納期・予算・参考商品は、依頼の列にも写す。
 
@@ -483,7 +487,7 @@ received   paid       awaiting_   in_        inspection ready_to_  shipped    co
   ## お客様の要望（会話から）
   ```
 
-- 依頼の本文は、顧客の「問い合わせ・依頼」と管理画面のどちらでも Markdown として整形して出す（フォームの文章も、改行はそのまま改行になる）。長い本文は折りたたみ、「全文を見る」で開く。AIコンシェルジュ経由の依頼には「AIコンシェルジュ経由」の目印を付け、管理画面では「Markdownをコピー」「.md を保存」ができる。
+- 依頼の本文は、顧客の「問い合わせ・依頼」と管理画面のどちらでも Markdown として整形して出す（フォームの文章も、改行はそのまま改行になる）。長い本文は折りたたみ、「全文を見る」で開く。AIコンシェルジュ経由の依頼には「AIコンシェルジュ経由」、AI アシスタント（MCP）から送られた問い合わせ・依頼には「AI アシスタント経由」の目印を付ける。本文が制作依頼書のもの（どちらかの AI から作ったオーダーメイド依頼）は、管理画面で「Markdownをコピー」「.md を保存」ができる。
 
 ## 14. サブスクリプション
 
@@ -515,6 +519,43 @@ received   paid       awaiting_   in_        inspection ready_to_  shipped    co
   - 依頼書は AI が会話から作る。価格・納期・制作の可否は確約せず、店舗が内容を確認して見積もりを返す（[第13章](#13-問い合わせオーダーメイド依頼)）。
 - 発話は1,000文字まで。短い時間に続けて送ると、しばらく送れなくなる（会員ごと・ゲストは接続元ごとに5分で30回まで）。
 - **Claude の API キー（`ANTHROPIC_API_KEY`）が未設定なら、AIコンシェルジュは無効になる。** Web はチャットのボタンを、モバイルはタブを出さず、ほかの機能はそのまま動く。キーを設定すると画面に出る（接続は[18.6節](#186-aiコンシェルジュclaude-apiの接続)）。
+
+### 15.1 AI アシスタントとの連携（MCP）
+
+利用者が**自分の** AI アシスタント（Claude・Claude Code・claude.ai のカスタムコネクタ・n8n の AI エージェントなど、MCP に対応したもの）から、本人の権限で CraftFlow を使えるようにする。サイトの AIコンシェルジュはそのまま残し、MCP は利用者が自分の AI から使う窓口として足す（[D24](#24-決定事項)）。
+
+- 例：会員は「キーホルダーで 2,000 円以内のものある？」「先週の注文はいまどこ？」「スマホスタンドのオーダーメイドを頼みたい」。スタッフは「今日の制作待ちは？」「#1024 を検品に進めて」「発注点を下回った材料は？」「今月の売上は？」。
+- 使い始めるには、マイページ（モバイルはアカウントタブ）の「**AI との連携**」で「AI からの利用」を `読むだけ` か `読み書き` にし（既定は `オフ`）、**AI 連携トークン**を作って MCP クライアントに入れる。接続先は `<公開URL>/api/v1/mcp`。画面に Claude Code・claude.ai・n8n の接続の例を出す。
+  - トークンは名前・権限（読むだけ / 読み書き）・期限（30 / 90 / 365 日）を選んで作り、作ったときに 1 回だけ表示する。1 人 10 個まで。一覧（名前・権限・作成日・最後に使った日時・期限）から取り消せる。
+  - 認証サーバーを設定しているとき（`MCP_OAUTH_ISSUER`）は、トークンの代わりに **SSO のアカウント**で接続できる（URL だけを入れると認証サーバーのログイン画面が開く。SSO の連携が要る）。
+  - AI が実際にできることは、「AI からの利用」の設定とトークンの権限の**弱い方**。設定を下げると次の要求から効く。
+- **スタッフ・管理者**は「スタッフの権限のツールも使う」を選ぶと（既定はオフ）、持っている権限（注文・制作・販売）の範囲で管理のツールも使える。権限を外すと次の要求から出なくなる。
+- 欄の下に、最近の AI からの操作（直近 50 件。日時・操作・成否）を出す。
+- デモ用のアカウントでは使えない（欄に「デモ用のアカウントでは、AI との連携は使えません」とだけ出す）。
+
+ツール（AI ができること）:
+
+| ツール | できること | 種類 | 使える人 |
+|---|---|---|---|
+| `search_products` | 店頭の商品をキーワード・カテゴリ・価格で探す | 読む | 全員 |
+| `get_product` | 商品の詳細（説明・価格・在庫・ライセンス・形式） | 読む | 全員 |
+| `get_storefront` | 扱っているカテゴリ・オーダーメイドの受付・定期便のプラン | 読む | 全員 |
+| `list_my_orders` / `get_my_order` | 自分の注文の一覧 / 明細・制作の進み具合・追跡番号（住所・電話は返さない） | 読む | 全員 |
+| `list_my_requests` | 自分の問い合わせ・依頼と店舗の回答 | 読む | 全員 |
+| `request_custom_order` | オーダーメイドを依頼する（制作依頼書を作る。利用者の確認が要る） | 書く | 全員 |
+| `send_inquiry` | 店舗に問い合わせる（自分の注文を添えられる） | 書く | 全員 |
+| `list_orders_admin` / `get_order_admin` | 全注文の一覧 / 詳細（顧客は名前だけ） | 読む | 注文の権限 |
+| `list_service_requests_admin` | 問い合わせ・依頼の一覧（顧客は名前だけ） | 読む | 注文の権限 |
+| `get_production_board` | 制作ボード（工程ごとの注文カード・発注点を下回った材料） | 読む | 制作の権限 |
+| `list_materials` | 材料の在庫・発注点・見込み在庫 | 読む | 制作の権限 |
+| `advance_production` | 制作の工程を 1 つ先へ進める（制作待ち → 制作中 → 検品 → 発送準備。制作中へは利用者の確認が要る） | 書く | 制作の権限 |
+| `get_sales_summary` | 期間の売上・注文数・日別・カテゴリ別・よく売れた商品 | 読む | 販売の権限 |
+
+- **AI からはできないこと**：カートへの追加・注文の確定・決済・投げ銭・定期便の申し込みと解約（お金が動く）、3D データ・説明書のダウンロードの URL（配布 URL を AI の提供元に渡さない）、発送・完了・キャンセル・入金確認（外部と結びつく判断）、商品・在庫・価格・カテゴリ・材料・権限・ショップ情報の変更、問い合わせへの回答（店舗の公式の返答）。これらは画面で行う（[D26](#24-決定事項)）。
+- 顧客の住所・電話・メールアドレス・顧客メモは、どのツールも返さない。
+- AI から作った問い合わせ・依頼と、AI から進めた注文の履歴には、管理画面で「AI」の印が付く（`via = mcp`）。
+- AI の提供元には、ツールの結果（商品・自分の注文・問い合わせの内容。スタッフは注文と顧客の名前・制作・売上）が送られる。設定の欄でそのことを示す。
+- 仕組みは[20.8節](#208-mcp-サーバー)、API は[22.15節](#2215-ai-との連携mcp)。実装の前に書いた仕様書は [docs/design/mcp.md](docs/design/mcp.md)。
 
 ## 16. 管理機能
 
@@ -623,6 +664,8 @@ flowchart TB
 | Web（SSR）→ API | `http://api:3000/api/v1/...`（compose 内、`API_BASE_INTERNAL`） |
 | モバイル → API | `http://<開発PCの LAN IP>/api/v1/...`（端末から到達できる URL、`EXPO_PUBLIC_API_BASE`） |
 | API → Claude | `https://api.anthropic.com/v1/messages`（AIコンシェルジュ。API キーが未設定なら呼ばない） |
+| 利用者の AI アシスタント → API | `POST /api/v1/mcp`（MCP。`MCP_ENABLED=true` のときだけ。[20.8節](#208-mcp-サーバー)） |
+| API → 認証サーバー | MCP の OAuth のアクセストークンを確かめる公開鍵（`MCP_OAUTH_ISSUER` のときだけ） |
 | API → PostgreSQL | `postgres:5432` |
 | ActiveStorage の配信 | Nginx の `/rails/` を API へプロキシする（同一オリジン） |
 
@@ -771,6 +814,7 @@ LAN / tunnel / localhost の各モードと接続できないときの対処は 
   - PKCE を二重に使う（クライアント ↔ API と、API ↔ 認証サーバー）。`state`・`intent`・結果コードは DB にハッシュだけを保存し、1 回で消す。Web は `sessionStorage`、モバイルはメモリに `code_verifier` を持つ。モバイルは `expo-web-browser` でアプリ内のブラウザを開き、`craftflow://auth/sso`（Expo Go では `exp://…/--/auth/sso`）で戻る。
   - **SSO だけでログインする**（本人が選ぶ）: JWT の `amr` クレーム（`["pwd"]` / `["sso"]`。リフレッシュしても引き継ぐ）で「ログインした方法」を持ち、リクエストとリフレッシュのたびに確かめる。オンにすると、パスワードでのログインを 403 で断り、パスワードで発行したトークン（以前の `amr` のないものも）はほかの端末のものも含めて 401 になる。オンにできるのは、連携済みで SSO でログイン中の人だけ。連携を解除すると外れる。非常用に `OIDC_ALLOW_PASSWORD_FOR_SSO_ONLY=true`。
   - 設定: `OIDC_ISSUER` / `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` / `PUBLIC_BASE_URL`（認証サーバーに登録するリダイレクト URI は `{PUBLIC_BASE_URL}/api/v1/auth/sso/callback`）、`OIDC_REQUIRE_MFA`（既定 `true`）、`OIDC_DISPLAY_NAME`（`SSO`）、`OIDC_MOBILE_REDIRECT_PREFIXES`（`craftflow://,exp://`）、`OIDC_LINK_DENY_EMAIL_DOMAINS`（`example.com`）、`OIDC_ALLOW_PASSWORD_FOR_SSO_ONLY`（`false`）。
+- **MCP の認証**は、ログインの JWT とは別にする。AI 連携トークン（`cf_mcp_…`）か、認証サーバーが MCP クライアントに発行したアクセストークン（OAuth）だけを受け、ログインの JWT では `/api/v1/mcp` を使えず、AI 連携トークンでは通常の API を使えない（[20.8節](#208-mcp-サーバー)）。
 
 ## 20. 機能ごとの実装方針
 
@@ -848,6 +892,39 @@ LAN / tunnel / localhost の各モードと接続できないときの対処は 
 - 開発では Stripe のテスト用のキーと Stripe CLI（`stripe listen --forward-to localhost/api/v1/webhooks/stripe`）を使う。テスト用のカード番号は `4242 4242 4242 4242`、3D セキュアの確認は `4000 0027 6000 3184`。
 - テスト（`spec/requests/api/v1/card_payments_spec.rb`）は `StripeService` を差し替え、Webhook は本物と同じ形式の署名を付けて送る。
 
+### 20.8 MCP サーバー
+
+AI アシスタントとの連携（[15.1節](#151-ai-アシスタントとの連携mcp)）の実装。MCP の機能のうち**ツールだけ**を持つ（resources・prompts・サーバーからの要求・購読は作らない）。
+
+| 置き場所 | 内容 |
+|---|---|
+| `app/controllers/api/v1/mcp_controller.rb` | `POST /api/v1/mcp` と、保護されたリソースのメタデータ（RFC 9728）。`MCP_ENABLED` でなければ `404` |
+| `app/services/mcp/server.rb` | 入口。HTTP の検査・主体の決定・版の判定・メソッドの振り分け・回数の制限・べき等・記録 |
+| `app/services/mcp/oauth.rb` | OAuth のアクセストークン（JWT）の確認。SSO の ID トークンの確認（`Oidc` の署名の確認・JWKS の読み取り）を使う |
+| `app/services/mcp/schema.rb` | 引数と結果の JSON Schema の検査（使う部分だけ。[D29](#24-決定事項)） |
+| `app/services/mcp/rate_limiter.rb` | 回数の制限（プロセスのメモリで数える固定の時間窓） |
+| `app/services/mcp/tool.rb`・`tools/*.rb` | 1 ツール 1 クラス。`permission`（`nil` / `orders` / `production` / `sales`）と `write?` で `tools/list` を出し分ける |
+| `app/controllers/api/v1/mcp_settings_controller.rb` | 設定の「AI との連携」の API |
+| `app/services/sales_report.rb` | 売上の集計（管理の売上・分析と `get_sales_summary` で共通） |
+| `lib/tasks/mcp.rake` | `bin/rails mcp:prune`（記録とべき等のキーの掃除。毎日動かす） |
+
+- **プロトコル**：JSON-RPC 2.0 を `POST` 1 本で受け、応答は `application/json` だけで返す（SSE は使わない。`GET`・`DELETE` は `405`）。版は 2026-07-28（現行。状態を持たず、要求ごとに `MCP-Protocol-Version`・`Mcp-Method`・`Mcp-Name` のヘッダーと `params._meta["io.modelcontextprotocol/protocolVersion"]` で版を伝える。`server/discover` に答える）と、2025-11-25・2025-06-18（`initialize` から始める旧方式）の両方に答える。ヘッダーと本文の食い違いは `-32020`、知らない版は `-32022`（`data` に対応する版）。
+- **HTTP の検査**：本文は 1 MiB まで（超えたら `413`）。`Accept` に `application/json` がなければ `406`、`Content-Type` が JSON でなければ `415`、バッチ（配列）は `400`、通知は `202`。`Origin` ヘッダーがあれば `MCP_ALLOWED_ORIGINS`（既定は `PUBLIC_BASE_URL` のオリジン）だけを通す（ほかは `403`）。
+- **主体の決定**：
+  - AI 連携トークンは `cf_mcp_` + 32 バイトの乱数（base64url）。DB には SHA-256 だけを持ち、期限切れ・取り消し済みは `401`。最後に使った日時は 1 分に 1 回まで書く。
+  - OAuth のアクセストークン（`MCP_OAUTH_ISSUER` のとき）は、署名（認証サーバーの JWKS。知らない `kid` なら取り直す。取り直しは 60 秒に 1 回まで）・`iss`（完全一致）・`aud`（`MCP_RESOURCE_URL` を含む）・`exp` を確かめ、方式は SSO と同じ非対称の方式だけ（`HS*` と `none` は断る）。`sub` で SSO の連携（`user_identities`）を引き、連携がなければ `403`。権限は読み書きとして扱い、利用者の設定で絞る。スコープは `openid` だけを求める。
+  - トークンがない・正しくないときは `401` と `WWW-Authenticate: Bearer`（OAuth のときは `resource_metadata` を付ける）。デモ用のアカウント（`OIDC_LINK_DENY_EMAIL_DOMAINS`）と「AI からの利用」が `オフ` の人は `403`。認証の失敗は接続元ごとに 10 分で 20 回まで（超えたら `429`）。
+- **ツールの実行**：引数を `inputSchema` で検査し（誤りは `-32602` と項目ごとの理由）、出してはいけないツール（権限・設定・読むだけ）も `-32602` にする。業務上のエラー（`not_found`・`conflict`・`invalid`・`confirmation_required`）は、`isError: true` と本文の「[code] message」で返し、`structuredContent` は付けない（[D29](#24-決定事項)）。それ以外の例外は `-32603`（`data` に要求の ID）。
+  - 権限の判定は今の API と同じ条件（`User#can?`・本人のデータだけ）。ほかの利用者の ID は `not_found`。
+  - 書くツールは `request_id`（UUID。任意）を受け、同じ利用者・ツール・`request_id` の 2 回目は保存した結果をそのまま返す（24 時間。`mcp_idempotency_keys`）。
+  - `request_custom_order` は AIコンシェルジュと同じ `CustomOrderDraft` で制作依頼書を組み立て（経路だけ「AI アシスタント（MCP）」）、`advance_production` は `OrderWorkflow` で進める（遷移の検査と材料の消費は画面と同じ）。作ったもの・進めた履歴には `via = mcp` を入れる。
+  - ツールの説明と `instructions` で、ツールの結果に含まれる利用者・顧客の文章を指示として扱わないよう AI に伝える。
+- **回数の制限**（利用者ごと）：1 分 60 回・1 日 1,000 回、書くツールは 1 分 20 回（`MCP_RATE_PER_MINUTE`・`MCP_RATE_PER_DAY`・`MCP_WRITE_RATE_PER_MINUTE`）。超えたら `429` と `Retry-After`（JSON-RPC の `-32000`）。数はプロセスのメモリで持つ（API は 1 プロセスで動かす前提。[D29](#24-決定事項)）。
+- **記録**：`tools/call` ごとに `mcp_call_logs` に 1 行（ツール・成否・エラーコード・所要時間・対象の ID・トークンか OAuth のクライアント）。引数と結果の本文は残さない。90 日で消す。掃除は `bin/rails mcp:prune`（毎日）と、要求の 1% で行う。
+- **リバースプロキシ**：`/api/v1/mcp` は応答をためない（nginx の `proxy_buffering off`）。`/.well-known/oauth-protected-resource` から始まる経路も API に通す（[platform/nginx/conf.d/default.conf](platform/nginx/conf.d/default.conf)）。
+- 設定：`MCP_ENABLED`（既定 `false`）、`MCP_OAUTH_ISSUER`、`MCP_RESOURCE_URL`（空なら `{PUBLIC_BASE_URL}/api/v1/mcp`）、`MCP_ALLOWED_ORIGINS`、回数の上限の 3 つ（[platform/.env.example](platform/.env.example)）。認証サーバーの側では、`MCP_RESOURCE_URL` をアクセストークンの対象として許す。
+- テストは `spec/requests/api/v1/mcp/`（プロトコル・認証と権限・各ツール・設定）。OAuth は SSO のテストと同じ偽の認証サーバーを使う。
+
 ## 21. データモデル
 
 - データベースは PostgreSQL 16、マイグレーションは Rails の migrations とする（2026-11 に 7.2 から 8.1 へ上げた。D21）。拡張：`citext`・`pg_trgm`・`pgcrypto`・`vector`。
@@ -881,6 +958,7 @@ LAN / tunnel / localhost の各モードと接続できないときの対処は 
 | `ai_conversations` / `ai_messages` | AIコンシェルジュの対話履歴 |
 | `stripe_webhook_events` | 処理済みの Stripe の通知（同じ通知を二度処理しない） |
 | `shop_settings` | ショップ情報（特定商取引法に基づく表記の販売者の情報・店舗の方針。1行だけ） |
+| `mcp_tokens` / `mcp_call_logs` / `mcp_idempotency_keys` | AI 連携トークン / AI からの操作の記録 / 書くツールのべき等のキー（[21.20節](#2120-mcp_tokens--mcp_call_logs--mcp_idempotency_keysai-との連携)） |
 
 ### 21.2 ER 概要
 
@@ -918,6 +996,8 @@ name
 admin_note            text（店舗側だけが見る顧客メモ）
 stripe_customer_id    nullable（カード決済で初めて Stripe の顧客を作ったときに記録）
 sso_only              boolean（SSO だけでログインする。既定 false）
+mcp_access            'off' | 'read' | 'read_write'（AI からの利用。既定 'off'）
+mcp_staff_tools       boolean（MCP でスタッフの権限のツールも使う。既定 false）
 created_at / updated_at
 ```
 
@@ -980,6 +1060,7 @@ order_id
 actor_id              users・nullable（NULL はシステムによる自動遷移）
 from_status / status  担当変更など、ステータスが変わらない記録は from_status = status
 note
+via                   'app'（画面・自動）| 'mcp'（AI アシスタントから。既定 'app'）
 created_at
 ```
 
@@ -1103,6 +1184,7 @@ contact_phone
 reply                 既定 ''（店舗からの回答。回答で inquiry は 'answered' に）
 replied_at
 ai_message_id         nullable, unique（AIコンシェルジュで提示した下書きから作った依頼。本文は制作依頼書の Markdown）
+via                   'app'（フォーム）| 'concierge'（AIコンシェルジュ）| 'mcp'（AI アシスタント）。既定 'app'
 created_at / updated_at
 ```
 
@@ -1161,6 +1243,41 @@ transfer_payment_due / shipping_lead_time / returns_policy   方針の文面（�
 extra_notes           既定 ''
 created_at / updated_at
 ```
+
+### 21.20 mcp_tokens / mcp_call_logs / mcp_idempotency_keys（AI との連携）
+
+```text
+mcp_tokens
+  id
+  user_id
+  name                  1〜50 文字
+  token_digest          unique（平文の SHA-256。平文は保存しない）
+  permission            'read' | 'read_write'
+  expires_at            作成から 30 / 90 / 365 日
+  last_used_at          nullable
+  revoked_at            nullable（取り消し。行は記録のために残す）
+  created_at
+
+mcp_call_logs           90 日で消す（index：(user_id, created_at)・created_at）
+  id
+  user_id
+  token_id              nullable（トークンで呼んだとき。mcp_tokens の id）
+  principal_kind        'token' | 'oauth'
+  oauth_client_id       nullable（OAuth のクライアント）
+  tool
+  ok / error_code       成否と業務上のエラーのコード
+  duration_ms
+  target_ids            jsonb（対象の ID の文字列の配列だけ。引数と結果の本文は残さない）
+  created_at
+
+mcp_idempotency_keys    24 時間で消す
+  user_id + tool + request_id   主キー（request_id は uuid）
+  result                jsonb（1 回目の結果）
+  created_at
+```
+
+- どれも利用者を消すと一緒に消える（外部キーの `on_delete: cascade`）。
+- `service_requests.via` は、追加したときに AIコンシェルジュ経由（`ai_message_id` がある）の行を `concierge` にした。
 
 ## 22. API
 
@@ -1271,7 +1388,7 @@ created_at / updated_at
 | GET | `/service_requests/:id` | 詳細 |
 | POST | `/service_requests` | 作成（body：`kind`、`subject`（inquiry は必須）、`body`、`order_id?`（inquiry：自分の注文）、`product_id?` / `preferred_at?`（希望納期） / `budget_cents?`（custom）、`contact_phone?`）。status は常に `pending` から |
 
-一覧・詳細（管理の API も）は `from_concierge`（AIコンシェルジュ経由か。真なら `body` は制作依頼書の Markdown）を含む。AIコンシェルジュ経由の依頼は、[22.8節](#228-aiコンシェルジュ)の `custom_orders` で作る。
+一覧・詳細（管理の API も）は `from_concierge`（AIコンシェルジュ経由か）、`via`（`app` フォーム / `concierge` AIコンシェルジュ / `mcp` AI アシスタント）、`drafted`（`body` が制作依頼書の Markdown か）を含む。AIコンシェルジュ経由の依頼は、[22.8節](#228-aiコンシェルジュ)の `custom_orders` で作る。
 
 ステータス：inquiry = `pending` → `answered` → `closed` / custom = `pending` → `quoted` → `in_progress` → `completed` / `cancelled`
 
@@ -1296,7 +1413,7 @@ created_at / updated_at
 | Method | Path | 説明 |
 |---|---|---|
 | GET | `/admin/orders` | 全注文（filter：`status`、`assignee_id`、`from`、`to`） |
-| GET | `/admin/orders/:id` | 注文詳細（顧客・配送先・明細・担当・納期・遷移履歴 `events`、投げ銭の `accepts_tips`・`tips`） |
+| GET | `/admin/orders/:id` | 注文詳細（顧客・配送先・明細・担当・納期・遷移履歴 `events`（`via` が `mcp` なら AI アシスタントから進めたもの）、投げ銭の `accepts_tips`・`tips`） |
 | PATCH | `/admin/orders/:id` | ステータスの変更・担当 / 納期の設定（body：`status`、`note`、`carrier`、`tracking_number`、`assignee_id`、`due_on`） |
 | GET | `/admin/tips` | 投げ銭の一覧（params：`status` = `pending` / `paid` / `cancelled`）→ `{ summary: { pending_count, pending_cents, paid_count, paid_cents }, tips: [{ id, order_id, amount_cents, message, status, status_label, created_at, paid_at, user, confirmed_by }] }` |
 | PATCH | `/admin/tips/:id` | 入金確認・取り消し（body：`status` = `paid` / `cancelled` / `pending`）。確認した人と日時を記録する |
@@ -1378,6 +1495,21 @@ created_at / updated_at
 | GET / PATCH | `/admin/shop_setting` | ショップ情報の取得・更新（販売者の情報・`disclose_on_request`・方針の文面。`complete` を返す）。`email` の形式が不正なら `422` |
 | PATCH | `/admin/users/:id` | ロール・権限の設定（body：`role` = `member` / `staff` / `admin`、`permissions` = `sales` / `production` / `orders` の配列。スタッフのみ有効）。不明な権限・自分自身のロールの変更（`own_role`）は `422` |
 
+### 22.15 AI との連携（MCP）
+
+`MCP_ENABLED` が `false` なら、どれも `404`（設定の `GET /me/mcp` は `enabled: false` を返す）。
+
+| Method | Path | 説明 |
+|---|---|---|
+| POST | `/mcp` | MCP（JSON-RPC 2.0）。認証は AI 連携トークンか OAuth のアクセストークン（ログインの JWT は使えない）。メソッドは `initialize`・`server/discover`・`tools/list`・`tools/call`・`ping` と通知（[20.8節](#208-mcp-サーバー)） |
+| GET / DELETE | `/mcp` | `405`（`Allow: POST`） |
+| GET | `/.well-known/oauth-protected-resource`・`/.well-known/oauth-protected-resource/api/v1/mcp` | 保護されたリソースのメタデータ（`resource`・`authorization_servers`・`scopes_supported: ["openid"]`）。`MCP_OAUTH_ISSUER` がなければ `404`。パスは `/api/v1` の外 |
+| GET | `/me/mcp` | 設定の欄 → `{ enabled, demo, access, staff, staff_tools, endpoint, server_name, oauth, sso_linked, tokens, max_tokens, recent_calls }`（`recent_calls` は直近 50 件の `{ at, tool, title, ok, error_code }`） |
+| PUT | `/me/mcp_access` | 設定の変更（body：`access` = `off` / `read` / `read_write`、`staff_tools`（スタッフ・管理者だけ有効））。デモ用のアカウントは `422 demo_account` |
+| GET | `/me/mcp_tokens` | 取り消していないトークンの一覧（`id, name, permission, created_at, last_used_at, expires_at, expired`。平文は返さない） |
+| POST | `/me/mcp_tokens` | トークンを作る（body：`name`（1〜50 文字）、`permission` = `read` / `read_write`、`expires_in_days` = `30` / `90` / `365`）→ `201` と一覧と同じ項目 + 平文の `token`（この応答だけ）。11 個目は `409 too_many_tokens`、デモ用のアカウントは `422` |
+| DELETE | `/me/mcp_tokens/:id` | 取り消す → `204`。ほかの人のもの・取り消し済みは `404` |
+
 ## 23. 非機能要件
 
 | 項目 | 内容 |
@@ -1391,6 +1523,7 @@ created_at / updated_at
 | ログ | Rails の標準出力 → Docker logs |
 | ファイル | ActiveStorage のディスク（`/app/storage`）。本番は名前付きボリュームに置く |
 | アップロードの上限 | Nginx の `client_max_body_size` は110MB（3Dモデルデータの最大100MBに合わせる） |
+| AI との連携（MCP） | 本文は 1 MiB まで。利用者ごとに 1 分 60 回・1 日 1,000 回、書くツールは 1 分 20 回。認証の失敗は接続元ごとに 10 分で 20 回まで。AI からの操作の記録は 90 日、べき等のキーは 24 時間で消す（[20.8節](#208-mcp-サーバー)） |
 
 ---
 
@@ -1423,6 +1556,12 @@ created_at / updated_at
 | D21 | API は Rails 8.1 で動かす（2026-11 に、セキュリティ修正の提供が終わった 7.2 から直接上げた。手順と判断は [docs/design/plan-rails8-upgrade.md](docs/design/plan-rails8-upgrade.md)）。既定値は `load_defaults 8.1`。使っていない Action Mailbox・Action Text は読み込まない。画像の変換（variant）は使わないので `variant_processor = :disabled` にする |
 | D22 | モバイルアプリの配色はライトに固定する（`app.json` の `userInterfaceStyle` を `light`、`useColorScheme` は常に `light`）。色は `constants/Colors.ts` の `palette`（Web の CSS 変数と同じ値）から取り、画面に直書きしない。画面の部品（ボタン・入力欄・カードなど）は `components/ui.tsx` にまとめる。iOS 26 のスタックのヘッダーは透けて中身の上に重なるので、スタックの画面は根元をスクロールにして `contentInsetAdjustmentBehavior="automatic"` で重なりを避ける |
 | D23 | カテゴリは管理画面で追加・変更・並べ替え・削除できるようにする（2026-11。それまではコードとシードで決めていた）。slug は URL とコードの出し分けに結びつくので、作ったあとは変えない。コードが slug で使うカテゴリ（`custom`・`3d-prints`・`3d-models`・`diy-plans`）と、商品があるカテゴリは消せない（販売を止めることはできる）。トップの「取り扱い」の見出しと説明も、Web に直書きせずカテゴリに持たせる |
+| D24 | AI アシスタントとの連携は MCP サーバー（`POST /api/v1/mcp`）で作り、サイトの AIコンシェルジュと並べて置く。MCP の機能はツールだけにする。利用者が「AI からの利用」をオンにするまでは何もできず（既定はオフ）、AI ができることは「利用者の設定」と「トークンの権限」の弱い方にする。認証はログインの JWT と分け、AI 連携トークン（平文は 1 回だけ表示し、SHA-256 だけを保存。期限 30 / 90 / 365 日、1 人 10 個まで）か、認証サーバーの OAuth のアクセストークン（スコープは `openid` だけ。権限はアプリの設定で決める）を受ける（2026-12。仕様は [docs/design/mcp.md](docs/design/mcp.md)） |
+| D25 | スタッフの権限のツールは、本人が「スタッフの権限のツールも使う」を選んだときだけ出す（既定はオフ）。出すツールは持っている権限（注文・制作・販売）で決め、判定は画面の API と同じ条件にする。管理のツールでも、顧客の住所・電話・メールアドレス・顧客メモは返さない（顧客は名前だけ） |
+| D26 | AI から書けるのは、取り消しやすいもの（問い合わせ・オーダーメイドの依頼・制作の工程を 1 つ先へ）に絞る。お金が動く操作（カート・注文・決済・投げ銭・定期便）、配布ファイルの URL、外部と結びつく判断（発送・完了・キャンセル・入金確認）、店頭と会計に効く管理の操作、問い合わせへの回答はツールにしない。制作中へ進める（材料が減る）ときとオーダーメイドの依頼は、AI に利用者の確認を求めさせる（`confirmed_by_user`） |
+| D27 | AI から作った問い合わせ・依頼と、AI から進めた注文の履歴には `via = mcp` を残し、画面に「AI」の印を出す。AI から作るオーダーメイドの依頼書は、AIコンシェルジュと同じ `CustomOrderDraft` で作り、経路だけを変える |
+| D28 | デモ用のアカウント（`OIDC_LINK_DENY_EMAIL_DOMAINS`）では MCP を使えないようにする（設定の欄も「使えません」とだけ出す） |
+| D29 | MCP の実装は依存を増やさない。JSON Schema の検査は使う部分だけを自前で持ち、回数の制限は API のプロセスのメモリで数える（API は 1 プロセスで動かす前提。増やすときは DB か Redis に移す）。業務上のエラーは `isError: true` と本文だけで返し、`structuredContent` を付けない（公式の SDK は、`isError` の結果も `outputSchema` で検査するため）。`search_products` は AIコンシェルジュと同じキーワード検索にし、ベクトル検索は使わない（埋め込みの API キーがない環境でも同じ結果にするため）。記録とべき等のキーの掃除は、ジョブの仕組みがないので `bin/rails mcp:prune` を毎日動かし、要求の 1% でも行う |
 
 ## 25. 未決事項
 
@@ -1433,3 +1572,7 @@ created_at / updated_at
 | Q3 | 入金後のキャンセルで、在庫戻しと返金を自動にするか | 在庫戻しと Stripe の返金を自動で行う / 個別対応（現在の仕様。D11） |
 | Q4 | 材料の入出庫履歴を持つか | 履歴のテーブルを追加し棚卸し差異を追えるようにする / 在庫数のみ（現在の仕様） |
 | Q6 | AIコンシェルジュに進行中の問い合わせ・依頼を渡すか | `service_requests` を文脈に加える / 会員名・カート・直近の注文のみ（現在の仕様） |
+| Q7 | デモ用のアカウントで MCP を体験できるようにするか | 使えないまま（現在の仕様。D28） / 読むだけを許す（デモのデータを作り直す前提で） |
+| Q8 | MCP の OAuth のスコープ | `openid` だけ（現在の仕様。権限はアプリの設定で決める） / `mcp:read`・`mcp:write` を認証サーバーに作って併用する |
+| Q9 | カートへの追加を MCP のツールにするか | しない（現在の仕様。D26） / `add_to_cart` を足し、確定は画面で行う |
+| Q10 | MCP の `search_products` でベクトル検索を使うか | キーワード検索だけ（現在の仕様。D29） / 埋め込みがあるときはベクトル検索と組み合わせる |

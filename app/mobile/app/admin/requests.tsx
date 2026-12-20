@@ -82,7 +82,7 @@ function RequestItem({ r, onPatch }: { r: AdminRequest; onPatch: (body: Record<s
       <View style={styles.head}>
         <Text style={styles.kind}>{REQUEST_KIND_LABEL[r.kind] ?? r.kind} #{r.id}</Text>
         <Badge label={REQUEST_STATUS_LABEL[r.status] ?? r.status} tone={requestTone(r.status)} />
-        {r.from_concierge ? <Badge label="AIコンシェルジュ経由" /> : null}
+        {r.via === 'mcp' ? <Badge label="AI アシスタント経由" /> : r.from_concierge ? <Badge label="AIコンシェルジュ経由" /> : null}
         <Text style={[text.muted, { marginLeft: 'auto' }]}>{fmtDate(r.created_at)}</Text>
       </View>
       <Text style={styles.customer}>{r.user.name}</Text>
@@ -95,7 +95,7 @@ function RequestItem({ r, onPatch }: { r: AdminRequest; onPatch: (body: Record<s
       {long ? (
         <Text style={styles.more} onPress={() => setExpanded((v) => !v)}>{expanded ? 'たたむ' : '全文を見る'}</Text>
       ) : null}
-      {r.from_concierge ? (
+      {r.drafted ? (
         <Button title="制作依頼書を共有（コピー・保存）" size="sm" variant="secondary" style={{ alignSelf: 'flex-start', marginTop: space.sm }}
                 onPress={() => void Share.share({ title: `custom-order-${r.id}.md`, message: r.body })} />
       ) : null}
