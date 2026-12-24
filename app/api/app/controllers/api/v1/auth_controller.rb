@@ -12,7 +12,10 @@ module Api
 
       def login
         user = User.find_by("LOWER(email) = ?", params.require(:email).to_s.downcase)
-        raise AuthError, "メールアドレスまたはパスワードが正しくありません" unless user&.authenticate(params.require(:password))
+        password = params.require(:password)
+        # 利用者がいないときも、いるときと同じだけの計算をしてから断る
+        User.new(password: "dummy") unless user
+        raise AuthError, "メールアドレスまたはパスワードが正しくありません" unless user&.authenticate(password)
         # 「SSO だけ」の人は、パスワードが合っていても断る (パスワードが違えば上の 401 のまま。設定は漏らさない)
         unless Oidc.login_method_allowed?(user, JsonWebToken::LOGIN_PASSWORD)
           raise ForbiddenError, "このアカウントは #{Oidc.display_name} でのログインだけが許可されています"
