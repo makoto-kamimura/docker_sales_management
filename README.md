@@ -138,6 +138,7 @@ flowchart LR
 | 材料 | 制作に使う消耗品（フィラメント・革など）。販売在庫とは別に在庫を持つ |
 | レシピ | 商品1個あたりに使う材料と数量 |
 | 発注点 / 要発注 | 材料在庫の下限。在庫が発注点以下の材料を「要発注」として警告する |
+| アイデア | 3Dプリントで作りたいもののメモと画像。モデルファイルを作る前から貯めておき、ファイルができたら3Dモデルにする（[11.4節](#114-アイデア)） |
 | 3Dモデル | 管理画面で管理するモデルファイルのまとまり。版・写真・組み立て方法を持つ |
 | 版 | 3Dモデルのファイル一式の履歴。登録するたびに v1, v2… と重ね、最大の版が最新版 |
 | 販売フラグ | 3Dモデルをショップの商品（デジタル商品）として公開するかどうか |
@@ -166,7 +167,7 @@ flowchart LR
 | 権限 | 使える管理画面 |
 |---|---|
 | 販売（`sales`） | 商品管理（商品 CRUD・画像・3Dデータ・在庫）、売上・分析 |
-| 制作（`production`） | 制作ボード、材料管理・レシピ、3Dモデル（ファイル・版・3Dプレビュー・販売フラグ・組み立て方法）。製作担当に指定できる |
+| 制作（`production`） | 制作ボード、材料管理・レシピ、アイデア、3Dモデル（ファイル・版・3Dプレビュー・販売フラグ・組み立て方法）。製作担当に指定できる |
 | 注文（`orders`） | 注文管理・発送、顧客管理、問い合わせ対応、投げ銭の入金確認（注文の担当割り当ても可） |
 
 - 権限の設定は管理画面「設定 › スタッフ権限」（管理者のみ）。会員を名前・メールで検索してスタッフにし、チェックボックスで権限を付け外しする。
@@ -243,6 +244,7 @@ flowchart LR
 | 販売 | `/admin/dashboard` | 売上・分析 |
 | 制作 | `/admin/production` | 制作ボード（Kanban） |
 | 制作 | `/admin/materials` | 材料管理・商品レシピ |
+| 制作 | `/admin/ideas` / `/admin/ideas/[id]` | アイデア一覧（ステータス・名前とメモでの絞り込み） / 詳細（メモ・画像・ステータスの編集、3Dモデルにする） |
 | 制作 | `/admin/models` / `/admin/models/[id]` | 3Dモデル一覧（プレビュー写真） / 詳細（3Dプレビュー・基本情報・販売フラグ・写真・版管理・組み立て方法と PDF 出力） |
 | 制作 | `/admin/blueprints` / `/admin/blueprints/[id]` | DIY設計図一覧 / 詳細（図面・3Dプレビュー（PDF・画像・DXF と完成品の3Dデータ）のほかは3Dモデルと同じ） |
 | 注文 | `/admin/orders` / `/admin/orders/[id]` | 注文一覧 / 注文詳細（ステータス変更・発送情報・担当・納期・履歴。AI アシスタントから進めた履歴には「AI」の印） |
@@ -269,7 +271,7 @@ Expo で作る**顧客向け**のアプリ。スタッフ・管理者には、�
 | 注文 | `/admin/orders` / `/admin/orders/[id]` | 注文一覧（ステータスで絞り込み） / 注文詳細（明細・ステータス変更（メモ・発送情報、キャンセルは確認つき）・担当・納期・配送先・投げ銭・履歴） |
 | 注文 | `/admin/requests` | 問い合わせ・オーダーメイド依頼への回答とステータス変更（既定は受付待ちで絞り込む）。AIコンシェルジュ経由の制作依頼書は共有シートでコピー・保存する |
 | 注文 | `/admin/tips` | 投げ銭の入金確認・取り消し（入金待ち・入金確認済みの合計） |
-| （スタッフ・管理者） | — | 「Web の管理画面を開く」: 商品・材料・3Dモデル・DIY設計図・顧客・売上・設定は、アプリ内ブラウザで Web の `/admin` を開いて行う |
+| （スタッフ・管理者） | — | 「Web の管理画面を開く」: 商品・材料・アイデア・3Dモデル・DIY設計図・顧客・売上・設定は、アプリ内ブラウザで Web の `/admin` を開いて行う |
 
 - 権限は起動時に `GET /me` で取り直す（Web と同じ）。納期は日付の入力欄がないので `YYYY-MM-DD` で入力する。
 
@@ -436,6 +438,22 @@ received   paid       awaiting_   in_        inspection ready_to_  shipped    co
 - SketchUp や Fusion などから書き出した**完成品の3Dデータ**を図面と同じ版に登録すると、DIY品そのものを3Dで確認できる。詳細画面は3Dのファイルがあればそれを最初に表示する。3Dデータも ZIP に含めて購入者に配布する（GLB / glTF は非対応）。
 - DXF の文字コードは、UTF-8 として読めなければ Shift_JIS（JW-CAD などが出力する古い形式）とみなす。
 - `diy-plans` カテゴリはマイグレーションで作成する（本番で `db:seed` を実行しなくても販売できる）。
+
+### 11.4 アイデア
+
+3Dプリントで作りたいものを、モデルファイルを作る前から貯めておく。制作権限のユーザーが管理画面「制作 › アイデア」（`/admin/ideas`）で使う。顧客からのオーダーメイド依頼（[第13章](#13-問い合わせオーダーメイド依頼)）とは別のもので、顧客には見えない。
+
+| 機能 | 内容 |
+|---|---|
+| メモ | 名前（必須）とメモ（Markdown。組み立て方法と同じ入力欄とプレビュー）。いつでも編集できる |
+| 画像 | ラフや参考の写真を10枚まで（JPEG / PNG / WebP・1枚10MBまで）。3Dモデルの写真と同じく、保存前にブラウザで縮小して EXIF を取り除く。1枚ずつ追加・削除できる |
+| ステータス | アイデア → 設計中 → 試作中 → モデル化済み / 見送り。「モデル化済み」以外は自由に行き来できる |
+| 一覧 | 更新の新しい順。ステータスと、名前・メモのキーワードで絞り込む |
+| 3Dモデルにする | ファイル（3Dモデルの登録と同じ形式・カテゴリ）を選ぶと、それを初版（v1）にした3Dモデルを作る。名前とメモを3Dモデルの名前と説明に引き継ぎ、その場で直せる（説明は、販売するとショップに出る） |
+
+- 「モデル化済み」は「3Dモデルにする」でだけ付く。1つのアイデアから作れる3Dモデルは1つで、つながっている間はステータスを変えられない。
+- 3Dモデルにしても販売は始まらない。販売フラグは3Dモデルの画面でオンにする。アイデアの画像は3Dモデルの写真に引き継がない（写真は実物を写したもので、販売するとショップに出るため）。
+- 作った3Dモデルを削除すると、アイデアは「試作中」に戻り、もう一度3Dモデルにできる。アイデアを削除しても3Dモデルは残る。
 
 ## 12. 投げ銭（0円販売）
 
@@ -949,6 +967,7 @@ AI アシスタントとの連携（[15.1節](#151-ai-アシスタントとの�
 | `materials` | 制作用の材料と在庫（販売在庫とは別） |
 | `product_materials` | 商品1個あたりの使用材料（レシピ） |
 | `model_assets` / `model_versions` / `model_photos` / `assembly_steps` | 3Dモデル・版・写真・組み立て手順 |
+| `ideas` | 3Dプリントで作りたいもののアイデア |
 | `tips` | 投げ銭 |
 | `subscription_plans` | サブスクのプランのマスタ |
 | `subscriptions` | 会員ごとのサブスク契約 |
@@ -982,6 +1001,7 @@ products 1─1 product_embeddings (vector(1536))
 products 1─* product_materials *─1 materials
 model_assets 0..1─1 products (販売フラグで連動)
 model_assets 1─* model_versions / model_photos / assembly_steps
+ideas 0..1─0..1 model_assets (アイデアから作った3Dモデル)
 ```
 
 ### 21.3 users
@@ -1279,6 +1299,21 @@ mcp_idempotency_keys    24 時間で消す
 - どれも利用者を消すと一緒に消える（外部キーの `on_delete: cascade`）。
 - `service_requests.via` は、追加したときに AIコンシェルジュ経由（`ai_message_id` がある）の行を `concierge` にした。
 
+### 21.21 ideas（アイデア）
+
+```text
+id
+name
+body                  既定 ''（メモ。Markdown）
+status                既定 'idea'（idea アイデア / designing 設計中 / prototyping 試作中 / modeled モデル化済み / dropped 見送り）
+model_asset_id        unique・nullable（このアイデアから作った3Dモデル。外部キーは on_delete: nullify）
+created_by_id         users・nullable
+created_at / updated_at
+```
+
+- `status` が `modeled` なのは、`model_asset_id` があるときだけ（モデルの検証で守る）。
+- 画像は ActiveStorage の `images` 添付（JPEG / PNG / WebP・10MBまで。10枚まで）。
+
 ## 22. API
 
 - Rails で実装する。ベースパスは `/api/v1`。
@@ -1510,6 +1545,21 @@ mcp_idempotency_keys    24 時間で消す
 | POST | `/me/mcp_tokens` | トークンを作る（body：`name`（1〜50 文字）、`permission` = `read` / `read_write`、`expires_in_days` = `30` / `90` / `365`）→ `201` と一覧と同じ項目 + 平文の `token`（この応答だけ）。11 個目は `409 too_many_tokens`、デモ用のアカウントは `422` |
 | DELETE | `/me/mcp_tokens/:id` | 取り消す → `204`。ほかの人のもの・取り消し済みは `404` |
 
+### 22.16 管理 — アイデア（`production` 権限）
+
+| Method | Path | 説明 |
+|---|---|---|
+| GET | `/admin/ideas` | アイデアの一覧（更新の新しい順。全件） |
+| POST | `/admin/ideas` | 登録（multipart：`name`、`body` = Markdown、`images[]`（複数可）） |
+| GET | `/admin/ideas/:id` | 詳細 |
+| PATCH | `/admin/ideas/:id` | 更新（body：`name`、`body`、`status`）。`status` を `modeled` にする・`modeled` から変えるのは `422` |
+| DELETE | `/admin/ideas/:id` | 削除（作った3Dモデルは残る） |
+| POST | `/admin/ideas/:id/images` | 画像の追加（multipart：`files[]`（複数可））。JPEG/PNG/WebP・10MB・10枚まで |
+| DELETE | `/admin/ideas/:id/images/:image_id` | 画像の削除 |
+| POST | `/admin/ideas/:id/convert` | 3Dモデルにする（multipart：`all_in_one_files[]` / `parts_files[]` / `files[]`（どれか1つ以上。`POST /admin/model_assets` と同じ）、`name`・`description`（省略時はアイデアの名前・メモ））。ファイルなしは `400`、2回目は `422` |
+
+- JSON（一覧・詳細とも同じ）：`{ id, name, body, status, status_label, images: [{ id, url }], model_asset: { id, name }（なければ null）, created_by, created_at, updated_at }`。削除以外の更新系は最新の詳細を返す。
+
 ## 23. 非機能要件
 
 | 項目 | 内容 |
@@ -1562,6 +1612,7 @@ mcp_idempotency_keys    24 時間で消す
 | D27 | AI から作った問い合わせ・依頼と、AI から進めた注文の履歴には `via = mcp` を残し、画面に「AI」の印を出す。AI から作るオーダーメイドの依頼書は、AIコンシェルジュと同じ `CustomOrderDraft` で作り、経路だけを変える |
 | D28 | デモ用のアカウント（`OIDC_LINK_DENY_EMAIL_DOMAINS`）では MCP を使えないようにする（設定の欄も「使えません」とだけ出す） |
 | D29 | MCP の実装は依存を増やさない。JSON Schema の検査は使う部分だけを自前で持ち、回数の制限は API のプロセスのメモリで数える（API は 1 プロセスで動かす前提。増やすときは DB か Redis に移す）。業務上のエラーは `isError: true` と本文だけで返し、`structuredContent` を付けない（公式の SDK は、`isError` の結果も `outputSchema` で検査するため）。`search_products` は AIコンシェルジュと同じキーワード検索にし、ベクトル検索は使わない（埋め込みの API キーがない環境でも同じ結果にするため）。記録とべき等のキーの掃除は、ジョブの仕組みがないので `bin/rails mcp:prune` を毎日動かし、要求の 1% でも行う |
+| D30 | 3Dプリントのアイデアは、オーダーメイド依頼（`service_requests`）に混ぜず、別のテーブル（`ideas`）と制作権限の画面で扱う。依頼は顧客が作って店舗が回答するもので、あとから編集できず、受付の休止の影響も受けるため。まず名前・メモ・画像・ステータスと「3Dモデルにする」だけを持つ |
 
 ## 25. 未決事項
 

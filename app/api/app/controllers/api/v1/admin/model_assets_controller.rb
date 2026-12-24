@@ -25,12 +25,9 @@ module Api
         # multipart: kind (model / blueprint。省略時は model), name, description, license, note,
         # 初版のファイル: all_in_one_files[] / parts_files[] / files[] (その他) (それぞれ複数可)
         def create
-          entries = uploaded_entries
-          model = ActiveRecord::Base.transaction do
-            m = ModelAsset.create!(params.permit(:kind, :name, :description, :license).merge(created_by: current_user))
-            m.versions.create_with_categories!(entries: entries, note: params[:note].presence || "初版", created_by: current_user)
-            m
-          end
+          model = ModelAsset.create_with_first_version!(
+            params.permit(:kind, :name, :description, :license), entries: uploaded_entries, note: params[:note], created_by: current_user
+          )
           render json: model_asset_detail(find_model_asset(model.id)), status: :created
         end
 

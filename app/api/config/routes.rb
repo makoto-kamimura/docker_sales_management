@@ -116,6 +116,10 @@ Rails.application.routes.draw do
         resources :materials, only: %i[index create update destroy] do         # 材料管理
           member { post :adjust }
         end
+        resources :ideas, except: %i[new edit] do                              # アイデア (メモ・画像。ファイルができたら3Dモデルにする)
+          member { post :convert }
+          resources :images, only: %i[create destroy], controller: "idea_images"
+        end
         resources :model_assets, except: %i[new edit] do                        # 3Dモデル (ファイル・プレビュー画像・販売フラグ・組み立て方法)
           member do
             post :preview

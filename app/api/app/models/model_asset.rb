@@ -18,6 +18,7 @@ class ModelAsset < ApplicationRecord
   has_many :versions, -> { order(number: :desc, minor: :desc) }, class_name: "ModelVersion", dependent: :destroy, inverse_of: :model_asset
   has_many :assembly_steps, -> { order(:position, :id) }, dependent: :destroy, inverse_of: :model_asset
   has_many :photos, -> { ordered }, class_name: "ModelPhoto", dependent: :destroy, inverse_of: :model_asset # 実モデル画像・実利用画像
+  has_one :idea, inverse_of: :model_asset # このモデルの元になったアイデア (制作 › アイデア)
   has_one_attached :preview_image # ブラウザのプレビュー (3D表示・図面) から保存した画像
 
   attr_readonly :kind # 作成後に種別を変えると、登録済みのファイル形式や販売先カテゴリと食い違う
@@ -28,7 +29,18 @@ class ModelAsset < ApplicationRecord
   validates :product_id, uniqueness: true, allow_nil: true
   validates_pdf_image :preview_image
 
+  before_destroy :release_idea
+
   scope :of_kind, ->(kind) { where(kind: kind) }
+
+  # 初版のファイル (entries: ModelVersion.create_with_categories! と同じ形) と一緒に登録する
+  def self.create_with_first_version!(attrs, entries:, created_by:, note: nil)
+    transaction do
+      model = create!(attrs.merge(created_by: created_by))
+      model.versions.create_with_categories!(entries: entries, note: note.presence || "初版", created_by: created_by)
+      model
+    end
+  end
 
   def kind_config
     KINDS.fetch(kind)
@@ -50,5 +62,12 @@ class ModelAsset < ApplicationRecord
   # 手順の削除後などに position を 1 から詰め直す
   def renumber_assembly_steps!
     assembly_steps.reload.each.with_index(1) { |s, i| s.update_columns(position: i) unless s.position == i }
+  end
+
+  private
+
+  # 元のアイデアは消さずに「試作中」へ戻し、もう一度3Dモデルにできるようにする
+  def release_idea
+    idea&.update!(model_asset: nil, status: "prototyping")
   end
 end

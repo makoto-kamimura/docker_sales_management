@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -120,6 +120,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000001) do
     t.string "description", default: "", null: false
     t.index ["parent_id"], name: "index_categories_on_parent_id"
     t.index ["slug"], name: "index_categories_on_slug", unique: true
+  end
+
+  create_table "ideas", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "body", default: "", null: false
+    t.string "status", default: "idea", null: false
+    t.bigint "model_asset_id"
+    t.bigint "created_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_ideas_on_created_by_id"
+    t.index ["model_asset_id"], name: "index_ideas_on_model_asset_id", unique: true
   end
 
   create_table "inventories", force: :cascade do |t|
@@ -507,6 +519,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000001) do
   add_foreign_key "cart_items", "products"
   add_foreign_key "carts", "users"
   add_foreign_key "categories", "categories", column: "parent_id"
+  add_foreign_key "ideas", "model_assets", on_delete: :nullify
+  add_foreign_key "ideas", "users", column: "created_by_id"
   add_foreign_key "inventories", "products"
   add_foreign_key "mcp_call_logs", "users", on_delete: :cascade
   add_foreign_key "mcp_idempotency_keys", "users", on_delete: :cascade

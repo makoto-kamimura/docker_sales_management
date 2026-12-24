@@ -97,6 +97,25 @@ export type ModelAssetDetail = ModelAssetSummary & {
   assembly_steps: AssemblyStep[];
 };
 
+/** アイデアのステータス (API の Idea::STATUSES と揃える)。modeled は「3Dモデルにする」でだけ付く */
+export type IdeaStatus = "idea" | "designing" | "prototyping" | "modeled" | "dropped";
+
+/** 3Dプリントで作りたいもののアイデア (制作 › アイデア) */
+export type Idea = {
+  id: number;
+  name: string;
+  /** メモ (Markdown) */
+  body: string;
+  status: IdeaStatus;
+  status_label: string;
+  images: { id: number; url: string }[];
+  /** このアイデアから作った3Dモデル */
+  model_asset: { id: number; name: string } | null;
+  created_by: { id: number; name: string } | null;
+  created_at: string;
+  updated_at: string;
+};
+
 /** 権限設定の1行 (permissions は実際に持っている権限。管理者は全権限) */
 export type AdminUser = { id: number; name: string; email: string; role: Role; permissions: Permission[]; created_at: string };
 
