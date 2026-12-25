@@ -20,7 +20,7 @@ module Api
       end
 
       def show
-        product = Product.in_active_category.find(params[:id])
+        product = Product.on_sale.find(params[:id])
         render json: serialize(product, detail: true)
       end
 
