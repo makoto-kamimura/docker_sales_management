@@ -718,7 +718,7 @@ docker_sales_management/
 
 | サービス | イメージ / ビルド | ポート | 役割 |
 |---|---|---|---|
-| `postgres` | `pgvector/pgvector:pg16` | 5432 | DB。初回起動時に `app_test` と拡張（vector・pg_trgm）を作る |
+| `postgres` | `pgvector/pgvector:0.8.7-pg16-bookworm` | 5432 | DB。初回起動時に `app_test` と拡張（vector・pg_trgm）を作る |
 | `api` | `app/api/Dockerfile` | 3000 | 起動時に `rails db:prepare` を実行してから Rails を起動する |
 | `web` | `app/web/Dockerfile` | 3001 | `npm run dev` |
 | `mobile` | `app/mobile/Dockerfile` | 8081, 19000-19002 | Expo の開発サーバー（`EXPO_HOST` で lan / tunnel / localhost） |
