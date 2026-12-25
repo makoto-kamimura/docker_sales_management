@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import { api, ApiError, jsonBody, setAuthRefresher } from "./api";
 import type { Permission, Role } from "./permissions";
 
@@ -38,17 +38,37 @@ function readStored(): Stored | null {
   }
 }
 
+// このタブのログイン状態。最初に使うときに保存済みのものを読み、あとは save で変える
+// (ほかのタブでログイン・ログアウトしても、開いている画面は切り替えない)
+let current: Stored | null | undefined;
+const listeners = new Set<() => void>();
+
+function getCurrent(): Stored | null {
+  if (current === undefined) current = readStored();
+  return current;
+}
+
+function save(next: Stored | null) {
+  current = next;
+  if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  else localStorage.removeItem(STORAGE_KEY);
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  // サーバーの描画と、ブラウザでの最初の描画では、保存済みの状態を読めないので loading にする
+  const stored = useSyncExternalStore(subscribe, getCurrent, () => null);
+  const loading = useSyncExternalStore(subscribe, () => false, () => true);
+  const user = stored?.user ?? null;
+  const token = stored?.access_token ?? null;
   const refreshing = useRef<Promise<string | null> | null>(null);
 
-  const logout = useCallback(() => {
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem(STORAGE_KEY);
-  }, []);
+  const logout = useCallback(() => save(null), []);
 
   // リフレッシュトークン (7日) でアクセストークンを更新する。期限切れ・退会済みなどで更新できなければログアウトする。
   // 同時に複数のリクエストが 401 になっても更新は1回にまとめる
@@ -65,8 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           method: "POST",
           body: jsonBody({ refresh_token: stored.refresh_token }),
         });
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, ...tokens }));
-        setToken(tokens.access_token);
+        save({ ...stored, ...tokens });
         return tokens.access_token;
       } catch (e) {
         if (e instanceof ApiError) logout(); // 通信エラーのときはログイン状態を保つ
@@ -82,27 +101,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthRefresher(refreshAccessToken);
     const stored = readStored();
     if (stored) {
-      setToken(stored.access_token);
-      setUser(stored.user);
       // ロール・権限は管理者が変更し得るので、保存済みのユーザー情報を最新にする (トークン切れなら更新される)
       api<User>("/me", { auth: stored.access_token })
         .then((me) => {
-          const current = readStored();
-          if (!current) return; // ログアウト済み
-          setUser(me);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, user: me }));
+          const latest = readStored();
+          if (!latest) return; // ログアウト済み
+          save({ ...latest, user: me });
         })
         .catch(() => { /* 更新できなければ refreshAccessToken がログアウトさせる */ });
     }
-    setLoading(false);
     return () => setAuthRefresher(null);
   }, [refreshAccessToken]);
 
-  const persist = useCallback((tokens: Tokens, u: User) => {
-    setToken(tokens.access_token);
-    setUser(u);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...tokens, user: u }));
-  }, []);
+  const persist = useCallback((tokens: Tokens, u: User) => save({ ...tokens, user: u }), []);
 
   const login = useCallback(async (email: string, password: string) => {
     const data = await api<Tokens & { user: User }>("/auth/login", {

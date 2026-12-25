@@ -45,7 +45,8 @@ export function ChatWidget() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
-  // 履歴を戻し終えた持ち主。外から開いたときの最初の発話は、これが今の持ち主になってから送る
+  // 会話を始めた持ち主と、履歴を戻し終えた持ち主。外から開いたときの最初の発話は、戻し終えてから送る
+  const [startedFor, setStartedFor] = useState<string | null>(null);
   const [readyFor, setReadyFor] = useState<string | null>(null);
   const starterRef = useRef<string | null>(null);
   const [, setStarterTick] = useState(0); // 外から開かれたときに描画し直すため
@@ -55,9 +56,8 @@ export function ChatWidget() {
   const [orderError, setOrderError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const restoredFor = useRef<string | null>(null);
   const tokenRef = useRef(token); // 履歴の復元を、トークンの更新でやり直さないため
-  tokenRef.current = token;
+  useEffect(() => { tokenRef.current = token; }, [token]);
 
   const reset = useCallback(() => {
     writeSession(null);
@@ -67,38 +67,38 @@ export function ChatWidget() {
     setOrderError(null);
   }, []);
 
-  // 開いたとき、このタブで続けていた会話があれば履歴を戻す。ログイン・ログアウトで持ち主が変わったら新しく始める
-  useEffect(() => {
-    if (!open || loading || restoredFor.current === owner) return;
-    restoredFor.current = owner;
+  // ログイン・ログアウトで持ち主が変わったら、開いたときに新しく始める
+  if (open && !loading && startedFor !== owner) {
+    setStartedFor(owner);
     setReadyFor(null);
     setSession(null);
     setMessages([]);
     setFailure(null);
     setOrderError(null);
-    const stored = readSession(owner);
-    if (!stored) {
-      setReadyFor(owner);
-      return;
-    }
+  }
+
+  // 開いたとき、このタブで続けていた会話があれば履歴を戻す。戻し終える前に閉じたら、次に開いたときにやり直す
+  const restoring = open && !loading && startedFor === owner && readyFor !== owner;
+  useEffect(() => {
+    if (!restoring) return;
     let cancelled = false;
-    let done = false;
-    fetchMessages(stored, tokenRef.current)
-      .then((history) => {
-        if (cancelled) return;
-        setSession(stored);
-        setMessages(history);
-      })
-      .catch(() => writeSession(null)) // 会話が見つからなければ、次の発話で作り直す
-      .finally(() => {
-        done = true;
-        if (!cancelled) setReadyFor(owner);
-      });
-    return () => {
-      cancelled = true;
-      if (!done) restoredFor.current = null; // 戻し終える前に閉じたら、次に開いたときにやり直す
-    };
-  }, [open, loading, owner]);
+    async function restore() {
+      const stored = readSession(owner);
+      if (stored) {
+        try {
+          const history = await fetchMessages(stored, tokenRef.current);
+          if (cancelled) return;
+          setSession(stored);
+          setMessages(history);
+        } catch {
+          writeSession(null); // 会話が見つからなければ、次の発話で作り直す
+        }
+      }
+      if (!cancelled) setReadyFor(owner);
+    }
+    void restore();
+    return () => { cancelled = true; };
+  }, [restoring, owner]);
 
   // 「AIコンシェルジュを通してオーダーする」などから開かれたとき
   useEffect(
@@ -112,13 +112,15 @@ export function ChatWidget() {
     [],
   );
 
-  // ゲストのときに「はい」を押した下書きがあれば、ログイン後にチャットを開いてもう一度確かめる
-  useEffect(() => {
-    if (loading) return;
+  // ゲストのときに「はい」を押した下書きがあれば、ログイン後にチャットを開いてもう一度確かめる。
+  // loading の間 (サーバーの描画と最初の描画) は sessionStorage を読まない
+  const [checkedUser, setCheckedUser] = useState<typeof user | undefined>(undefined);
+  if (!loading && checkedUser !== user) {
+    setCheckedUser(user);
     const pending = user ? readPendingOrder() : null;
     setPendingOrder(pending);
     if (pending) setOpen(true);
-  }, [loading, user]);
+  }
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });

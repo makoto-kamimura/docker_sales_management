@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import { useQueryParam } from "@/lib/use-query-param";
 import { fetchSsoName, SSO_COPY, ssoErrorMessage, startSso } from "@/lib/sso";
 
 export default function LoginPage() {
@@ -13,11 +14,10 @@ export default function LoginPage() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sso, setSso] = useState<string | null>(null);
-  // SSO から戻ってきたときの理由 (?sso_error=…)。サーバー側の描画とずれないよう、表示してから読む
-  const [ssoError, setSsoError] = useState<string | null>(null);
+  // SSO から戻ってきたときの理由 (?sso_error=…)
+  const ssoError = useQueryParam("sso_error");
 
   useEffect(() => {
-    setSsoError(new URLSearchParams(window.location.search).get("sso_error"));
     fetchSsoName().then(setSso);
   }, []);
 
