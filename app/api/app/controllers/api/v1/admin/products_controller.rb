@@ -32,8 +32,10 @@ module Api
         end
 
         def destroy
-          @product.destroy!
-          head :no_content
+          return head :no_content if @product.destroy
+
+          render_error(code: "product_in_use", message: "注文・カート・定期便・依頼で使われている商品は消せません",
+                       status: :unprocessable_content)
         end
 
         # 画像アップロード (ActiveStorage)。保存後 image_url に配信パスを設定する。

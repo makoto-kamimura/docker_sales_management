@@ -291,7 +291,7 @@ Expo で作る**顧客向け**のアプリ。スタッフ・管理者には、�
 
 カテゴリは[1.2節](#12-取り扱いカテゴリ)のとおり。
 
-- 公開日（`published_at`）を過ぎ、販売中のカテゴリに属する商品（店頭に並んでいる商品）だけを一覧に出す。
+- 公開日（`published_at`）を過ぎ、販売中のカテゴリに属する商品（店頭に並んでいる商品）だけを、一覧・詳細・カート・注文・定期便の申し込みで扱う。
 - **カテゴリの設定**：販売権限のスタッフが、商品管理の画面の「カテゴリの設定」で、カテゴリを追加・変更・並べ替え・削除する（[16.3節](#163-商品管理)）。
   - 項目は、名前・英字の見出し（`label`。トップの「取り扱い」のカードに出す）・ひとこと説明（`description`）・slug（URL とコードの出し分けに使う。追加するときだけ決め、あとから変えない）。
   - 並び順は、店頭のメニュー・トップの「取り扱い」・検索の絞り込みに使う（▲▼ で 1 つずつ動かす）。
@@ -1448,7 +1448,7 @@ created_at / updated_at
 
 | Method | Path | 説明 |
 |---|---|---|
-| GET | `/admin/orders` | 全注文（filter：`status`、`assignee_id`、`from`、`to`） |
+| GET | `/admin/orders` | 全注文（filter：`status`、`assignee_id`、`from`、`to`。日付の形が正しくなければ `400 bad_date`） |
 | GET | `/admin/orders/:id` | 注文詳細（顧客・配送先・明細・担当・納期・遷移履歴 `events`（`via` が `mcp` なら AI アシスタントから進めたもの）、投げ銭の `accepts_tips`・`tips`） |
 | PATCH | `/admin/orders/:id` | ステータスの変更・担当 / 納期の設定（body：`status`、`note`、`carrier`、`tracking_number`、`assignee_id`、`due_on`） |
 | GET | `/admin/tips` | 投げ銭の一覧（params：`status` = `pending` / `paid` / `cancelled`）→ `{ summary: { pending_count, pending_cents, paid_count, paid_cents }, tips: [{ id, order_id, amount_cents, message, status, status_label, created_at, paid_at, user, confirmed_by }] }` |
@@ -1476,7 +1476,7 @@ created_at / updated_at
 | PATCH | `/admin/categories/:id/move` | 並べ替え（JSON：`direction` = `up` / `down`）→ 並べ替えたあとの一覧 |
 | DELETE | `/admin/categories/:id` | 削除。商品があるカテゴリと、コードが使うカテゴリは `422 category_in_use` |
 | GET | `/admin/products[/:id]` | 商品管理（一覧 / 商品） |
-| POST/PATCH/DELETE | `/admin/products[/:id]` | 商品の CRUD |
+| POST/PATCH/DELETE | `/admin/products[/:id]` | 商品の CRUD。注文・カート・定期便・依頼で使われている商品の削除は `422 product_in_use` |
 | POST | `/admin/products/:id/image` | 商品画像のアップロード（multipart：`image`）。ActiveStorage に保存し `image_url` を更新する |
 | POST | `/admin/products/:id/model_file` | 3Dモデルデータの配布ファイルの登録（multipart：`model_file`、STL/3MF/OBJ/STEP/ZIP・最大100MB）。`is_digital` の商品のみ |
 | PATCH | `/admin/inventories/:product_id` | 販売在庫の更新 |

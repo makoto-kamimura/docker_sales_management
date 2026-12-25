@@ -16,6 +16,8 @@ class Product < ApplicationRecord
   has_one  :embedding, class_name: "ProductEmbedding", dependent: :destroy
   has_many :cart_items, dependent: :restrict_with_error
   has_many :order_items, dependent: :restrict_with_error
+  has_many :subscriptions, dependent: :restrict_with_error
+  has_many :service_requests, dependent: :restrict_with_error # オーダーメイドの参考にした商品
   has_many :product_materials, dependent: :destroy # 制作に使う材料 (レシピ)
   has_many :materials, through: :product_materials
   has_one  :model_asset, dependent: :nullify # 3Dモデル管理 (3Dモデル・DIY設計図) から販売している場合の元データ (版・組み立て説明書)
@@ -55,6 +57,11 @@ class Product < ApplicationRecord
   }
 
   after_create :ensure_inventory
+
+  # 店頭に並んでいる (scope :on_sale と同じ条件)
+  def on_sale?
+    published_at.present? && published_at <= Time.current && category.active?
+  end
 
   # デジタル商品は在庫を持たず、配布ファイルがあれば販売可能
   def in_stock?(quantity = 1)

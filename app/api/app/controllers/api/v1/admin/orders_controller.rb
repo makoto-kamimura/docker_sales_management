@@ -16,6 +16,8 @@ module Api
           set_pagination_headers(scope, page: page, per: per)
           rows = scope.includes(*ORDER_PRELOAD).offset((page - 1) * per).limit(per)
           render json: rows.map { |o| order_card(o) }
+        rescue Date::Error
+          render_error(code: "bad_date", message: "from / to の日付が不正です", status: :bad_request)
         end
 
         def show
