@@ -28,6 +28,9 @@ module Mcp
       end
     end
 
+    # 数えた回数を消す
+    def clear(key) = LOCK.synchronize { BUCKETS.delete(key) }
+
     # rules: [[key, limit, window], ...]。どれかが上限なら数えずに待ち秒を返し、どれも空いていればすべて数えて nil
     def check_and_hit(rules)
       LOCK.synchronize do

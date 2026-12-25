@@ -13,9 +13,20 @@ module Api
       def login
         user = User.find_by("LOWER(email) = ?", params.require(:email).to_s.downcase)
         password = params.require(:password)
+        throttle = LoginThrottle.new(user: user, email: params[:email], ip: request.remote_ip)
+        if (wait = throttle.retry_after)
+          response.set_header("Retry-After", wait.to_s)
+          return render_error(code: "rate_limited", status: :too_many_requests,
+                              message: "ログインの失敗が続いています。#{(wait / 60.0).ceil}分ほど待ってから、もう一度お試しください")
+        end
+
         # 利用者がいないときも、いるときと同じだけの計算をしてから断る
         User.new(password: "dummy") unless user
-        raise AuthError, "メールアドレスまたはパスワードが正しくありません" unless user&.authenticate(password)
+        unless user&.authenticate(password)
+          throttle.fail!
+          raise AuthError, "メールアドレスまたはパスワードが正しくありません"
+        end
+        throttle.succeed!
         # 「SSO だけ」の人は、パスワードが合っていても断る (パスワードが違えば上の 401 のまま。設定は漏らさない)
         unless Oidc.login_method_allowed?(user, JsonWebToken::LOGIN_PASSWORD)
           raise ForbiddenError, "このアカウントは #{Oidc.display_name} でのログインだけが許可されています"
