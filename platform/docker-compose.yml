@@ -2,7 +2,7 @@ name: docker_ruby
 
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:0.8.7-pg16-bookworm
     container_name: dr_postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-app}

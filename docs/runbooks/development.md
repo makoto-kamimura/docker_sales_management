@@ -202,7 +202,7 @@ docker compose up postgres api web nginx
 ### 「Postgres の vector 拡張が見つからない」
 
 - 原因: 公式 `postgres:16-alpine` を使うと pgvector が無い
-- 対処: `platform/docker-compose.yml` の image は `pgvector/pgvector:pg16` を指定済み。`docker compose down -v && docker compose up -d postgres` でやり直し
+- 対処: `platform/docker-compose.yml` の image は `pgvector/pgvector:0.8.7-pg16-bookworm` を指定済み。`docker compose down -v && docker compose up -d postgres` でやり直し
 
 ### 「bundle install が失敗する / Gemfile.lock が古い」
 
