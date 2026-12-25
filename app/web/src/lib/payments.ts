@@ -4,6 +4,7 @@
 // 支払いの結果は Stripe からの通知 (Webhook) で API に反映される
 
 import { useEffect, useRef, useState } from "react";
+import { useQueryParam } from "@/lib/use-query-param";
 import useSWR from "swr";
 import { api } from "@/lib/api";
 import type { LegalNotice } from "@/lib/types";
@@ -27,17 +28,19 @@ export async function goToStripe(path: string, token: string | null) {
 export function useCheckoutReturn(refresh: () => unknown): "success" | "cancel" | null {
   const [result, setResult] = useState<"success" | "cancel" | null>(null);
   const refreshRef = useRef(refresh);
-  refreshRef.current = refresh;
+  useEffect(() => { refreshRef.current = refresh; });
+
+  // 印は下で URL から消すので、読めたときに state に移しておく
+  const param = useQueryParam("checkout");
+  if (!result && (param === "success" || param === "cancel")) setResult(param);
 
   useEffect(() => {
-    const r = new URLSearchParams(window.location.search).get("checkout");
-    if (r !== "success" && r !== "cancel") return;
-    setResult(r);
+    if (!result) return;
     window.history.replaceState(null, "", window.location.pathname);
-    if (r !== "success") return;
+    if (result !== "success") return;
     const timers = [1_500, 4_000, 8_000].map((ms) => setTimeout(() => refreshRef.current(), ms));
     return () => timers.forEach(clearTimeout);
-  }, []);
+  }, [result]);
 
   return result;
 }

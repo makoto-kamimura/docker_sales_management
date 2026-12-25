@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
@@ -42,14 +42,13 @@ function SearchInner() {
     }
   );
 
-  useEffect(() => { setSubmitted(""); }, [mode]);
-
-  // ?category=<slug> で来たらカテゴリを事前選択する
-  useEffect(() => {
-    if (!slugParam || !cats) return;
-    const c = cats.find((x) => x.slug === slugParam);
+  // ?category=<slug> で来たらカテゴリを事前選択する (slug ごとに 1 回。そのあとは利用者の選んだものを変えない)
+  const [appliedSlug, setAppliedSlug] = useState<string | null>(null);
+  if (appliedSlug !== slugParam && (!slugParam || cats)) {
+    setAppliedSlug(slugParam);
+    const c = cats?.find((x) => x.slug === slugParam);
     if (c) setCategoryId(String(c.id));
-  }, [slugParam, cats]);
+  }
 
   return (
     <div className="space-y-6">
@@ -69,7 +68,7 @@ function SearchInner() {
           </div>
           <div>
             <label className="field-label">モード</label>
-            <select value={mode} onChange={(e) => setMode(e.target.value as "keyword" | "semantic")} className="input !w-auto">
+            <select value={mode} onChange={(e) => { setMode(e.target.value as "keyword" | "semantic"); setSubmitted(""); }} className="input !w-auto">
               <option value="keyword">キーワード</option>
               <option value="semantic">セマンティック (AI)</option>
             </select>

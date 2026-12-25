@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import useSWR from "swr";
 import { api, downloadAssemblyGuide, downloadModel, jsonBody } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -20,11 +20,15 @@ export default function AccountPage() {
     token ? "downloads" : null,
     () => api<Download[]>("/downloads", { auth: token })
   );
-  const [form, setForm] = useState<Partial<Address>>({ label: "self", is_default: true });
+  const [form, setFormState] = useState<Partial<Address>>({ label: "self", is_default: true });
   const [err, setErr] = useState<string | null>(null);
   const [dlErr, setDlErr] = useState<string | null>(null);
 
-  useEffect(() => { setErr(null); }, [form]);
+  // 入力を変えたら、前の失敗の文言を消す
+  const setForm = (next: Partial<Address>) => {
+    setFormState(next);
+    setErr(null);
+  };
 
   if (!user) return <p className="card p-6 text-sm text-coffee-500">ログインが必要です。</p>;
 

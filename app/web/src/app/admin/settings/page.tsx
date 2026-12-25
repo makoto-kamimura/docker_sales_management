@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import useSWR from "swr";
 import { api, jsonBody } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -53,9 +53,8 @@ export default function ShopSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  useEffect(() => {
-    if (data && !form) setForm(Object.fromEntries(FORM_KEYS.map((k) => [k, data[k]])) as Form);
-  }, [data, form]);
+  // 読み込めたら、保存済みの内容から入力を始める (そのあとの取り直しでは、入力中の内容を変えない)
+  if (data && !form) setForm(Object.fromEntries(FORM_KEYS.map((k) => [k, data[k]])) as Form);
 
   if (!data || !form) return <p className="text-coffee-500 animate-pulse-soft">読み込み中…</p>;
 
