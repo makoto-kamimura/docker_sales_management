@@ -795,6 +795,8 @@ npm install
 EXPO_PUBLIC_API_BASE=http://<開発PCの LAN IP>/api npx expo start
 ```
 
+実機用のビルド（`expo prebuild` / `expo run:ios` など）を作るときは、`app/mobile/.env` の `APP_BUNDLE_ID` に自分の Bundle ID（iOS）／パッケージ名（Android）を設定する。未設定なら ID なしで、Expo Go で動かすだけなら要らない（D32）。
+
 LAN / tunnel / localhost の各モードと接続できないときの対処は [docs/runbooks/development.md の4章](docs/runbooks/development.md#4-モバイル-expo-の接続方法) を参照。
 
 ### 18.8 CI と Issue の対応
@@ -1615,6 +1617,7 @@ created_at / updated_at
 | D29 | MCP の実装は依存を増やさない。JSON Schema の検査は使う部分だけを自前で持ち、回数の制限は API のプロセスのメモリで数える（API は 1 プロセスで動かす前提。増やすときは DB か Redis に移す）。業務上のエラーは `isError: true` と本文だけで返し、`structuredContent` を付けない（公式の SDK は、`isError` の結果も `outputSchema` で検査するため）。`search_products` は AIコンシェルジュと同じキーワード検索にし、ベクトル検索は使わない（埋め込みの API キーがない環境でも同じ結果にするため）。記録とべき等のキーの掃除は、ジョブの仕組みがないので `bin/rails mcp:prune` を毎日動かし、要求の 1% でも行う |
 | D30 | 3Dプリントのアイデアは、オーダーメイド依頼（`service_requests`）に混ぜず、別のテーブル（`ideas`）と制作権限の画面で扱う。依頼は顧客が作って店舗が回答するもので、あとから編集できず、受付の休止の影響も受けるため。まず名前・メモ・画像・ステータスと「3Dモデルにする」だけを持つ |
 | D31 | パスワードでのログインの失敗を、アカウントごとに数えて止める（15 分に、同じ接続元から 10 回・合計 30 回）。接続元ごとの上限を先に置くのは、1 か所の打ち間違いで、ほかの場所からのログインまで止めないため。失敗だけを数え、登録のないメールアドレスも同じように数える。数は MCP と同じくプロセスのメモリで持つ（D29） |
+| D32 | モバイルの Bundle ID（iOS）とパッケージ名（Android）は、`app/mobile/.env` の `APP_BUNDLE_ID` で渡し、未設定なら ID なしのままにする。ID は使う人ごとに一意にする必要があり、公開リポジトリに書けないため |
 
 ## 25. 未決事項
 
