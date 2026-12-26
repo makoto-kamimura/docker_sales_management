@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FlatList, Keyboard, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { FlatList, Keyboard, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { Button, inputStyle, listProps, PressableLink, radius, space, text } from '@/components/ui';
 import { palette } from '@/constants/Colors';

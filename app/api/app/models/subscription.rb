@@ -59,8 +59,4 @@ class Subscription < ApplicationRecord
   def cancel!
     update!(status: "cancelled")
   end
-
-  def skip_next!
-    update!(next_delivery_on: next_delivery_on + interval_days.days)
-  end
 end

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, Image, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Image, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { ButtonLink, listProps, PressableLink, radius, SectionTitle, space, text } from '@/components/ui';
 import { palette } from '@/constants/Colors';

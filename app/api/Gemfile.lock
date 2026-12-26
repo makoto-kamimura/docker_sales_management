@@ -109,16 +109,12 @@ GEM
     factory_bot_rails (6.5.1)
       factory_bot (~> 6.5)
       railties (>= 6.1.0)
-    faker (3.8.0)
-      i18n (>= 1.8.11, < 2)
     faraday (2.14.4)
       faraday-net_http (>= 2.0, < 3.5)
       json
       logger
     faraday-net_http (3.4.4)
       net-http (~> 0.5)
-    faraday-retry (2.4.0)
-      faraday (~> 2.0)
     globalid (1.4.0)
       activesupport (>= 6.1)
     i18n (1.15.2)
@@ -358,9 +354,7 @@ DEPENDENCIES
   debug
   dotenv-rails
   factory_bot_rails
-  faker
   faraday
-  faraday-retry
   jwt
   kramdown (~> 2.5)
   kramdown-parser-gfm (~> 1.1)
