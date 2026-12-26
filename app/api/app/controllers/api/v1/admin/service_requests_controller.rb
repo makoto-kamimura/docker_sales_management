@@ -3,6 +3,8 @@ module Api
     module Admin
       # 店舗側: 問い合わせ / オーダーメイド依頼の受付管理 (回答・ステータス変更)
       class ServiceRequestsController < BaseController
+        include ServiceRequestJson
+
         requires_permission :orders
         def index
           page, per = pagination_params
@@ -31,18 +33,9 @@ module Api
 
         private
 
+        # 店舗側では、だれの依頼かも返す
         def serialize(r)
-          {
-            id: r.id, kind: r.kind, status: r.status, subject: r.subject,
-            preferred_at: r.preferred_at, budget_cents: r.budget_cents,
-            body: r.body, contact_phone: r.contact_phone, created_at: r.created_at,
-            order_id: r.order_id, reply: r.reply, replied_at: r.replied_at,
-            from_concierge: r.from_concierge?,
-            via: r.via, # app / concierge / mcp (AI アシスタントから MCP で作った依頼)
-            drafted: r.drafted?, # 本文は制作依頼書の Markdown
-            user: { id: r.user_id, email: r.user.email, name: r.user.name },
-            product: r.product && { id: r.product.id, sku: r.product.sku, name: r.product.name }
-          }
+          service_request_json(r).merge(user: { id: r.user_id, email: r.user.email, name: r.user.name })
         end
       end
     end
