@@ -21,8 +21,6 @@ export type ConciergeSession = { owner: string; id: number; guest_token: string 
 
 const STORAGE_KEY = "cf_concierge";
 const PENDING_ORDER_KEY = "cf_concierge_order";
-/** 確認カードを出す応答の CTA (API が付ける) */
-export const CONFIRM_ORDER_CTA = "confirm_custom_order";
 /** 「はい」で依頼したときに、API が会話に残す発話 (画面にも同じ文を出す) */
 export const ACCEPT_ORDER_TEXT = "はい、この内容でオーダーします";
 /** 「修正する」で送る発話 */

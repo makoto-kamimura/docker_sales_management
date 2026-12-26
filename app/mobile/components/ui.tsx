@@ -65,10 +65,6 @@ export function LoginRequired({ message = 'ログインが必要です。' }: { 
   );
 }
 
-export function Title({ children }: { children: ReactNode }) {
-  return <Text style={styles.title}>{children}</Text>;
-}
-
 export function SectionTitle({ children, first }: { children: ReactNode; first?: boolean }) {
   return <Text style={[styles.section, first && { marginTop: 0 }]}>{children}</Text>;
 }
@@ -236,7 +232,6 @@ const styles = StyleSheet.create({
   screenContent: { padding: space.lg, paddingBottom: space.xl * 2, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.sm, backgroundColor: palette.background },
   muted: { fontSize: 14, color: palette.muted },
-  title: { fontSize: 22, fontWeight: '700', color: palette.text, letterSpacing: 0.3 },
   section: { marginTop: space.xl, marginBottom: space.sm, fontSize: 13, fontWeight: '700', color: palette.muted, letterSpacing: 0.5 },
   card: { padding: space.lg, borderRadius: radius.lg, backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.line },
   cardAccent: { borderColor: palette.accentLine, backgroundColor: palette.surface },

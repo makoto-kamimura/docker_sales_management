@@ -46,10 +46,6 @@ class ModelAsset < ApplicationRecord
     KINDS.fetch(kind)
   end
 
-  def blueprint?
-    kind == "blueprint"
-  end
-
   def current_version
     versions.max_by { |v| [v.number, v.minor] }
   end
