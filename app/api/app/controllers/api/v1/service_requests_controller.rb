@@ -8,7 +8,7 @@ module Api
 
       def index
         scope = current_user.service_requests.by_kind(params[:kind]).recent
-        render json: scope.includes(:product).map { |r| service_request_json(r) }
+        render json: scope.includes(:product, :converted_orders).map { |r| service_request_json(r) }
       end
 
       def show
@@ -22,6 +22,21 @@ module Api
 
         req = current_user.service_requests.create!(create_params)
         render json: service_request_json(req), status: :created
+      end
+
+      # オーダーメイドの見積もりを承諾して注文する。
+      # body: address_id / payment_kind (card / transfer。既定) / total_cents (画面で確認した合計。見積もりが変わっていたら断る)
+      def order
+        req = current_user.service_requests.find(params[:id])
+        address = params[:address_id].present? ? current_user.addresses.find(params[:address_id]) : nil
+        payment_kind = params[:payment_kind] == "card" ? "card" : "transfer"
+        StripeService.ensure_enabled! if payment_kind == "card"
+
+        order = CustomOrderCreator.new(req, address: address, payment_kind: payment_kind, total_cents: params.require(:total_cents)).call
+        render json: { id: order.id, status: order.status, status_label: order.status_label, total_cents: order.total_cents,
+                       card_payable: order.card_payable? && StripeService.enabled? }, status: :created
+      rescue CustomOrderCreator::Error => e
+        render_error(code: e.code, message: e.message, status: :unprocessable_content)
       end
 
       private

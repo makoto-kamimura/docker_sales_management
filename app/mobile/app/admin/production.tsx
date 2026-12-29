@@ -3,6 +3,7 @@ import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshCont
 import FontAwesome from '@expo/vector-icons/FontAwesome';
 
 import { AdminGate, AssigneePicker, FilterBar, parseDueOn, useAdminData } from '@/components/admin';
+import { MarkdownText } from '@/components/MarkdownText';
 import { Button, Card, ErrorText, Field, listProps, PressableLink, radius, space, text } from '@/components/ui';
 import { palette } from '@/constants/Colors';
 import type { OrderCard, ProductionBoard } from '@/lib/adminTypes';
@@ -158,6 +159,7 @@ function BoardCard({ order: o, staff, open, canOpenOrder, onToggle, onMove, onPl
         {o.due_on ? (
           <Text style={[styles.tag, o.overdue && styles.tagDanger]}>{o.overdue ? '納期遅れ ' : '納期 '}{o.due_on.slice(5).replace('-', '/')}</Text>
         ) : null}
+        {o.service_request ? <Text style={styles.tag}>オーダーメイド</Text> : null}
         {o.digital_only ? <Text style={styles.tag}>データのみ</Text> : null}
         <Text style={[styles.tag, { marginLeft: 'auto' }]}>{o.assignee?.name ?? '未割り当て'}</Text>
       </View>
@@ -165,13 +167,19 @@ function BoardCard({ order: o, staff, open, canOpenOrder, onToggle, onMove, onPl
       <View style={styles.moves}>
         <MoveButton label={prev ? `◀ ${ORDER_STATUS_LABEL[prev]}` : ''} disabled={!prev} onPress={() => prev && onMove(prev)} />
         <Pressable onPress={onToggle} hitSlop={6} accessibilityState={{ expanded: open }} style={styles.toggle}>
-          <Text style={styles.toggleText}>{open ? '閉じる' : '担当・納期'}</Text>
+          <Text style={styles.toggleText}>{open ? '閉じる' : o.service_request ? '依頼・担当・納期' : '担当・納期'}</Text>
         </Pressable>
         <MoveButton label={next ? `${ORDER_STATUS_LABEL[next]} ▶` : ''} disabled={!next} onPress={() => next && onMove(next)} primary />
       </View>
 
       {open && (
         <View style={styles.plan}>
+          {o.service_request ? (
+            <>
+              <Text style={styles.label}>依頼 #{o.service_request.id} の内容</Text>
+              <MarkdownText fontSize={14}>{o.service_request.body}</MarkdownText>
+            </>
+          ) : null}
           <Text style={styles.label}>製作担当</Text>
           <AssigneePicker staff={staff} value={o.assignee?.id ?? null} onChange={(v) => void onPlan({ assignee_id: v })} />
           <Field label="納期" value={dueOn} onChangeText={setDueOn} keyboardType="numbers-and-punctuation" placeholder="YYYY-MM-DD"

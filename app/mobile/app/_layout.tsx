@@ -59,6 +59,7 @@ function RootLayoutNav() {
           <Stack.Screen name="products/[id]" options={{ title: '商品詳細' }} />
           <Stack.Screen name="checkout" options={{ title: 'ご注文確認' }} />
           <Stack.Screen name="orders/[id]" options={{ title: '注文詳細' }} />
+          <Stack.Screen name="requests/[id]" options={{ title: '見積もりの確認' }} />
           {/* 管理 (スタッフ・管理者)。外出先で使う操作だけ。ほかは Web の管理画面 */}
           <Stack.Screen name="admin/orders/index" options={{ title: '注文管理' }} />
           <Stack.Screen name="admin/orders/[id]" options={{ title: '注文' }} />

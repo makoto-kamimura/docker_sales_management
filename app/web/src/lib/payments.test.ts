@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { estimateSubscriptionCharge, useCheckoutReturn } from "./payments";
+import { estimateSubscriptionCharge, estimateTotal, useCheckoutReturn } from "./payments";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -30,6 +30,14 @@ describe("useCheckoutReturn", () => {
     expect(renderHook(() => useCheckoutReturn(refresh)).result.current).toBeNull();
     act(() => { vi.advanceTimersByTime(10_000); });
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("estimateTotal", () => {
+  it("税を足し、送料無料の額に届かなければ送料も足す", () => {
+    const pricing = { tax_rate_percent: 10, free_shipping_threshold_cents: 5000, shipping_flat_cents: 500 };
+    expect(estimateTotal(1000, pricing)).toBe(1600);
+    expect(estimateTotal(5000, pricing)).toBe(5500);
   });
 });
 

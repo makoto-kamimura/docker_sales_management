@@ -34,7 +34,7 @@ export const REQUEST_KIND_LABEL: Record<string, string> = { inquiry: "問い合�
 
 export const REQUEST_STATUSES: Record<string, string[]> = {
   inquiry: ["pending", "answered", "closed"],
-  custom: ["pending", "quoted", "in_progress", "completed", "cancelled"],
+  custom: ["pending", "quoted", "ordered", "in_progress", "completed", "cancelled"],
 };
 
 export const REQUEST_STATUS_LABEL: Record<string, string> = {
@@ -42,6 +42,7 @@ export const REQUEST_STATUS_LABEL: Record<string, string> = {
   answered: "回答済み",
   closed: "解決",
   quoted: "見積提示",
+  ordered: "注文済み", // 見積もりの承諾で注文になった (店舗が手では付けられない)
   in_progress: "制作中",
   completed: "完了",
   cancelled: "キャンセル",

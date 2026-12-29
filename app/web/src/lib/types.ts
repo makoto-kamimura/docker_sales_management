@@ -65,6 +65,22 @@ export type ServiceRequest = {
   via: string;
   /** 本文が制作依頼書の Markdown (AIコンシェルジュか MCP の制作の依頼で作ったもの) */
   drafted: boolean;
+  /** オーダーメイドの見積もり (提示していなければ null) */
+  quote: Quote | null;
+  /** 見積もりを承諾して注文できる */
+  acceptable: boolean;
+};
+
+/** オーダーメイドの見積もり。単価は税抜、合計は税・送料込み (注文と同じ計算) */
+export type Quote = {
+  unit_price_cents: number;
+  quantity: number;
+  due_on: string | null; // 発送予定日
+  quoted_at: string;
+  subtotal_cents: number;
+  tax_cents: number;
+  shipping_cents: number;
+  total_cents: number;
 };
 
 export type Category = {

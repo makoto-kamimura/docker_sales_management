@@ -12,6 +12,8 @@ module Api
             total_cents: o.total_cents, placed_at: o.placed_at, paid_at: o.paid_at,
             payment_kind: o.payment_kind, payment_kind_label: o.payment_kind_label,
             subscription_id: o.subscription_id, # 定期便の請求ごとの注文
+            # オーダーメイドの注文は、制作の担当が見られるように依頼の内容を添える
+            service_request: o.service_request && { id: o.service_request.id, subject: o.service_request.subject, body: o.service_request.body },
             due_on: o.due_on, overdue: o.overdue?,
             digital_only: !o.physical?,
             user: { id: o.user_id, name: o.user.name, email: o.user.email },
@@ -49,7 +51,7 @@ module Api
           )
         end
 
-        ORDER_PRELOAD = [:user, :assignee, { items: { product: :inventory } }].freeze
+        ORDER_PRELOAD = [:user, :assignee, :service_request, { items: { product: :inventory } }].freeze
       end
     end
   end

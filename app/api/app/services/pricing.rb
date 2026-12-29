@@ -6,12 +6,11 @@ module Pricing
 
   module_function
 
-  # items: [{ product:, unit_price_cents:, quantity: }]
-  def calc(items)
+  # items: [{ product:, unit_price_cents:, quantity: }]。商品がまだないとき (オーダーメイドの見積もり) は physical を渡す
+  def calc(items, physical: items.any? { |i| i[:product].physical? })
     subtotal = items.sum { |i| i[:unit_price_cents] * i[:quantity] }
     tax = (subtotal * TAX_RATE).round
     # デジタル商品 (ダウンロード販売) のみの注文は送料なし
-    physical = items.any? { |i| i[:product].physical? }
     shipping = !physical || subtotal >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : SHIPPING_FLAT_CENTS
     total = subtotal + tax + shipping
     { subtotal_cents: subtotal, tax_cents: tax, shipping_cents: shipping, total_cents: total }

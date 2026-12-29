@@ -63,6 +63,7 @@ module Api
           payment_kind_label: o.payment_kind_label,
           card_payable: o.card_payable? && StripeService.enabled?,
           subscription_id: o.subscription_id,
+          service_request_id: o.service_request_id, # オーダーメイドの見積もりの承諾で作った注文
           downloadable: o.downloadable?,
           # 0円の商品を含む注文は投げ銭できる
           accepts_tips: o.accepts_tips?,

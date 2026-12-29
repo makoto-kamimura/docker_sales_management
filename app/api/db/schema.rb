@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -303,9 +303,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000001) do
     t.string "stripe_checkout_session_id"
     t.string "stripe_invoice_id"
     t.bigint "subscription_id"
+    t.bigint "service_request_id"
     t.index ["address_id"], name: "index_orders_on_address_id"
     t.index ["assignee_id"], name: "index_orders_on_assignee_id"
     t.index ["placed_at"], name: "index_orders_on_placed_at"
+    t.index ["service_request_id"], name: "index_orders_on_service_request_id", unique: true, where: "((status)::text <> 'cancelled'::text)"
     t.index ["status"], name: "index_orders_on_status"
     t.index ["stripe_checkout_session_id"], name: "index_orders_on_stripe_checkout_session_id"
     t.index ["stripe_invoice_id"], name: "index_orders_on_stripe_invoice_id", unique: true
@@ -372,6 +374,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000001) do
     t.datetime "replied_at"
     t.bigint "ai_message_id"
     t.string "via", default: "app", null: false
+    t.integer "quote_unit_price_cents"
+    t.integer "quote_quantity"
+    t.date "quote_due_on"
+    t.datetime "quoted_at"
     t.index ["ai_message_id"], name: "index_service_requests_on_ai_message_id", unique: true
     t.index ["order_id"], name: "index_service_requests_on_order_id"
     t.index ["product_id"], name: "index_service_requests_on_product_id"
@@ -536,6 +542,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_000001) do
   add_foreign_key "order_items", "orders"
   add_foreign_key "order_items", "products"
   add_foreign_key "orders", "addresses"
+  add_foreign_key "orders", "service_requests"
   add_foreign_key "orders", "subscriptions"
   add_foreign_key "orders", "users"
   add_foreign_key "orders", "users", column: "assignee_id"

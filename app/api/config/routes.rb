@@ -77,7 +77,9 @@ Rails.application.routes.draw do
       end
 
       # 問い合わせ / オーダーメイド制作依頼
-      resources :service_requests, only: %i[index show create]
+      resources :service_requests, only: %i[index show create] do
+        member { post :order } # オーダーメイドの見積もりを承諾して注文する
+      end
 
       # AIコンシェルジュ (要件4)
       namespace :ai_concierge do
@@ -139,7 +141,9 @@ Rails.application.routes.draw do
 
         # --- 顧客 (注文権限)
         resources :customers, only: %i[index show update]
-        resources :service_requests, only: %i[index show update]  # 問い合わせ・オーダーメイド依頼
+        resources :service_requests, only: %i[index show update] do # 問い合わせ・オーダーメイド依頼
+          member { put :quote } # オーダーメイドの見積もりの提示
+        end
 
         # --- 権限設定・ショップ情報 (管理者のみ)
         resources :users, only: %i[index update]

@@ -78,6 +78,15 @@ export default function RequestsScreen() {
                 <Text style={styles.body}>{item.reply}</Text>
               </View>
             )}
+            {item.acceptable && item.quote ? (
+              <View style={styles.reply}>
+                <Text style={styles.replyLabel}>お見積もり（税・送料込み）</Text>
+                <Text style={styles.product}>{yen(item.quote.total_cents)}</Text>
+                {item.quote.due_on ? <Text style={styles.date}>発送予定日: {item.quote.due_on}（目安）</Text> : null}
+                <ButtonLink href={{ pathname: '/requests/[id]', params: { id: String(item.id) } }} title="見積もりを確認して注文する" size="sm"
+                            style={{ marginTop: space.sm }} />
+              </View>
+            ) : null}
             <Text style={styles.date}>{fmtDate(item.created_at)}</Text>
           </View>
         )}
