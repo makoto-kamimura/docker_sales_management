@@ -4,8 +4,8 @@ import { completeSso, ssoErrorMessage } from "./sso";
 const fetchMock = vi.fn<typeof fetch>();
 const json = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
 /** このタブで始めた流れを保存する (startSso と同じ形) */
-const started = (mode: "login" | "link", at = Date.now()) =>
-  sessionStorage.setItem("dr-sso-pkce", JSON.stringify({ mode, verifier: "v", at }));
+const started = (mode: "login" | "link", at = Date.now(), next?: string) =>
+  sessionStorage.setItem("dr-sso-pkce", JSON.stringify({ mode, verifier: "v", next, at }));
 
 beforeEach(() => vi.stubGlobal("fetch", fetchMock));
 afterEach(() => {
@@ -28,6 +28,12 @@ describe("completeSso", () => {
     fetchMock.mockResolvedValue(json(200, session));
     await expect(completeSso(new URLSearchParams("code=c"), null)).resolves.toEqual({ to: "/", session });
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ code: "c", code_verifier: "v" });
+  });
+
+  it("ログイン: 開こうとしていた画面があれば、そこへ戻る", async () => {
+    started("login", Date.now(), "/requests/5/order");
+    fetchMock.mockResolvedValue(json(200, { access_token: "a", refresh_token: "r", user: { id: 1 } }));
+    await expect(completeSso(new URLSearchParams("code=c"), null)).resolves.toMatchObject({ to: "/requests/5/order" });
   });
 
   it("連携: ログイン中のトークンを添え、マイページに戻る", async () => {

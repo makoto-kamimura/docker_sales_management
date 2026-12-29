@@ -34,6 +34,9 @@ Rails.application.configure do
   # Store uploaded files on the local file system in a temporary directory.
   config.active_storage.service = :test
 
+  # メールは送らず、ActionMailer::Base.deliveries にためる
+  config.action_mailer.delivery_method = :test
+
   # Print deprecation notices to the stderr.
   config.active_support.deprecation = :stderr
 

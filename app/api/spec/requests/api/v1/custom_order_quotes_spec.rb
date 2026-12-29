@@ -72,6 +72,65 @@ RSpec.describe "オーダーメイドの見積もりと注文", type: :request d
     end
   end
 
+  describe "見積もりの通知" do
+    let(:mails) { ActionMailer::Base.deliveries }
+    before { mails.clear }
+
+    def text(mail) = mail.body.decoded.force_encoding("UTF-8")
+
+    it "金額・発送予定日・注文のページをメールで知らせ、送った日時を店舗だけに返す" do
+      buyer.update!(name: "山田 & 花子")
+      ShopSetting.current.update!(email: "contact@example.test")
+      with_mail_env { quote(reply: "イニシャルは T.Y で承ります") }
+      expect(response).to have_http_status(:ok)
+      expect(body["quote_notified_at"]).to be_present
+
+      mail = mails.sole
+      expect(mail).to have_attributes(to: [ buyer.email ], from: [ "shop@example.test" ], reply_to: [ "contact@example.test" ],
+                                      subject: "【CraftFlow】お見積もりのご案内（依頼 ##{req.id}）")
+      expect(text(mail)).to include("山田 & 花子 様", "「名入れキーケース」", "6,600円（税・送料込み）", "発送予定日: 2027年2月1日（目安）",
+                                    "https://shop.example.test/requests/#{req.id}/order")
+      expect(text(mail)).not_to include("T.Y") # 回答は載せない
+
+      get "/api/v1/service_requests/#{req.id}", headers: auth_headers(buyer)
+      expect(body).not_to have_key("quote_notified_at")
+    end
+
+    it "提示し直すと、新しい金額でもう一度知らせる。発送予定日がなければ書かない" do
+      with_mail_env do
+        quote
+        quote(unit_price_cents: 4_000, due_on: nil)
+      end
+      expect(mails.size).to eq(2)
+      expect(text(mails.last)).to include("8,800円")
+      expect(text(mails.last)).not_to include("発送予定日")
+    end
+
+    it "メールが未設定なら送らず、見積もりだけを提示する" do
+      quote
+      expect(response).to have_http_status(:ok)
+      expect(body).to include("status" => "quoted", "quote_notified_at" => nil)
+      expect(mails).to be_empty
+    end
+
+    it "送れなくても見積もりは残し、前に知らせた日時は消す" do
+      with_mail_env do
+        quote
+        allow_any_instance_of(Mail::TestMailer).to receive(:deliver!).and_raise(Net::OpenTimeout)
+        quote(unit_price_cents: 4_000)
+      end
+      expect(response).to have_http_status(:ok)
+      expect(body).to include("status" => "quoted", "acceptable" => true, "quote_notified_at" => nil)
+      expect(body["quote"]).to include("total_cents" => 8_800)
+    end
+
+    it "提示できなかったときは送らない" do
+      with_mail_env { quote(quantity: 0) }
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(mails).to be_empty
+    end
+  end
+
   describe "見積もりの承諾" do
     it "注文を作って依頼を「注文済み」にし、非公開の商品を明細にする" do
       quote

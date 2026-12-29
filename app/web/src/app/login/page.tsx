@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { useQueryParam } from "@/lib/use-query-param";
+import { nextPath } from "@/lib/nextPath";
 import { fetchSsoName, SSO_COPY, ssoErrorMessage, startSso } from "@/lib/sso";
 
 export default function LoginPage() {
@@ -16,6 +17,8 @@ export default function LoginPage() {
   const [sso, setSso] = useState<string | null>(null);
   // SSO から戻ってきたときの理由 (?sso_error=…)
   const ssoError = useQueryParam("sso_error");
+  // ログインのあとに戻る画面 (メールのリンクから開いたときなど)
+  const next = nextPath(useQueryParam("next"));
 
   useEffect(() => {
     fetchSsoName().then(setSso);
@@ -24,7 +27,7 @@ export default function LoginPage() {
   async function onSso() {
     setErr(null); setBusy(true);
     try {
-      await startSso("login");
+      await startSso("login", null, next);
     } catch {
       setErr(ssoErrorMessage("failed", "login", sso ?? "SSO"));
       setBusy(false);
@@ -36,7 +39,7 @@ export default function LoginPage() {
     setErr(null); setBusy(true);
     try {
       await login(email, password);
-      router.push("/");
+      router.push(next);
     } catch (e2) {
       setErr(e2 instanceof Error ? e2.message : String(e2));
     } finally {

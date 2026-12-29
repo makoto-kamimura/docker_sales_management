@@ -166,7 +166,10 @@ function QuoteForm({ r, busy, onSubmit }: { r: AdminRequest; busy: boolean; onSu
       <Field label="単価（円・税抜）" value={price} onChangeText={setPrice} keyboardType="number-pad" />
       <Field label="数量" value={quantity} onChangeText={setQuantity} keyboardType="number-pad" />
       <Field label="発送予定日（任意）" value={dueOn} onChangeText={setDueOn} keyboardType="numbers-and-punctuation" placeholder="YYYY-MM-DD"
-             hint="上の「回答」を書き換えていれば、一緒に送ります。お客様が承諾すると注文になり、制作ボードに載ります。" />
+             hint="上の「回答」を書き換えていれば、一緒に送ります。お客様にはメールでも知らせます。承諾されると注文になり、制作ボードに載ります。" />
+      {revising ? (r.quote_notified_at
+        ? <Text style={text.muted}>お客様にメールで知らせました（{fmtDate(r.quote_notified_at)}）</Text>
+        : <ErrorText>お客様へのメールは送れていません。別の方法で知らせてください。</ErrorText>) : null}
       <ErrorText>{err}</ErrorText>
       <Button title={revising ? '見積もりを更新' : '見積もりを提示'} size="sm" onPress={submit} busy={busy} disabled={!price || !quantity}
               style={{ alignSelf: 'flex-end', marginTop: space.sm }} />

@@ -4,10 +4,10 @@ import { SWRConfig } from "swr";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AcceptQuotePage from "./page";
 
-const h = vi.hoisted(() => ({ api: vi.fn(), push: vi.fn(), cardEnabled: false }));
+const h = vi.hoisted(() => ({ api: vi.fn(), push: vi.fn(), cardEnabled: false, token: "t" as string | null }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: h.push }) }));
-vi.mock("@/lib/auth", () => ({ useAuth: () => ({ token: "t" }) }));
+vi.mock("@/lib/auth", () => ({ useAuth: () => ({ token: h.token }) }));
 vi.mock("@/lib/api", () => ({ api: h.api, jsonBody: (v: unknown) => JSON.stringify(v) }));
 vi.mock("@/lib/payments", async (original) => ({
   ...(await original<typeof import("@/lib/payments")>()),
@@ -34,6 +34,7 @@ async function open() {
 
 beforeEach(() => {
   h.cardEnabled = false;
+  h.token = "t";
   current = request;
   accepted = async () => ({ id: 9, card_payable: false });
   h.api.mockImplementation(async (path: string) => {
@@ -65,6 +66,13 @@ describe("見積もりの承諾", () => {
     await screen.findByText("￥8,800");
     expect(screen.getByRole("alert").textContent).toBe("見積もりが更新されています");
     expect(h.push).not.toHaveBeenCalled();
+  });
+
+  it("ログインしていなければ、ログインのあとにこの画面へ戻るリンクを出す", async () => {
+    h.token = null;
+    await open();
+    expect(screen.getByRole("link", { name: "ログインして見積もりを確認する" }).getAttribute("href")).toBe("/login?next=%2Frequests%2F5%2Forder");
+    expect(h.api).not.toHaveBeenCalled();
   });
 
   it("注文済みなら、確定のボタンを出さずに注文へ案内する", async () => {

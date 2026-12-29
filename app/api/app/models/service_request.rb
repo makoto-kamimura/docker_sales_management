@@ -75,7 +75,7 @@ class ServiceRequest < ApplicationRecord
       raise QuoteError, "この依頼には見積もりを提示できません" unless quotable?
 
       attrs = { quote_unit_price_cents: unit_price_cents, quote_quantity: quantity, quote_due_on: parse_due_on(due_on),
-                quoted_at: Time.current, status: "quoted", order: nil }
+                quoted_at: Time.current, quote_notified_at: nil, status: "quoted", order: nil }
       attrs.merge!(reply: reply, replied_at: Time.current) if reply.present?
       update!(attrs)
     end

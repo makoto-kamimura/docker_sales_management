@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -378,6 +378,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_000001) do
     t.integer "quote_quantity"
     t.date "quote_due_on"
     t.datetime "quoted_at"
+    t.datetime "quote_notified_at"
     t.index ["ai_message_id"], name: "index_service_requests_on_ai_message_id", unique: true
     t.index ["order_id"], name: "index_service_requests_on_order_id"
     t.index ["product_id"], name: "index_service_requests_on_product_id"

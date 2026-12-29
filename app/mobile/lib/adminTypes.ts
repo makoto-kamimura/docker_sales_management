@@ -67,4 +67,5 @@ export type ProductionBoard = {
 export type AdminRequest = ServiceRequest & {
   user: { id: number; email: string; name: string };
   quotable: boolean; // 見積もりを提示 (し直し) できる
+  quote_notified_at: string | null; // 見積もりをメールで知らせた日時。送れていなければ null
 };
