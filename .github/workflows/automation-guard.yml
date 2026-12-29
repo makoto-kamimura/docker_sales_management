@@ -32,9 +32,10 @@ jobs:
             -e '(^|/)(Gemfile|Gemfile\.lock|package\.json|package-lock\.json)$' \
             -e '^app/api/(db|config)/' \
             -e '^app/api/app/controllers/application_controller\.rb$' \
-            -e '^app/api/app/controllers/api/v1/(auth|sso)_controller\.rb$' \
+            -e '^app/api/app/controllers/api/v1/(auth|mcp|mcp_settings|sso)_controller\.rb$' \
             -e '^app/api/app/services/oidc\.rb$' \
-            -e '^app/api/app/models/oauth_flow\.rb$' \
+            -e '^app/api/app/services/mcp(\.rb|/(oauth|rate_limiter|server|tool)\.rb)$' \
+            -e '^app/api/app/models/(mcp_token|oauth_flow)\.rb$' \
             -e '^app/(web/src|mobile)/lib/(auth\.tsx|sso\.ts)$' \
             || true)"
           if [ -n "$bad" ]; then
