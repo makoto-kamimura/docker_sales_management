@@ -79,7 +79,7 @@
 - 影響の大きいファイルの変更（CI の automation-guard でも止まる）
   - `.github/`、`platform/`、`docs/automation/`、`Dockerfile`
   - スキーマ・設定：`app/api/db/`（マイグレーション・`schema.rb`・`seeds.rb`）、`app/api/config/`
-  - 認証：`app/api/app/controllers/application_controller.rb`、`app/api/app/controllers/api/v1/auth_controller.rb`・`sso_controller.rb`、`app/api/app/services/oidc.rb`、`app/api/app/models/oauth_flow.rb`、Web とモバイルの `lib/auth.tsx`・`lib/sso.ts`
+  - 認証：`app/api/app/controllers/application_controller.rb`、`app/api/app/controllers/api/v1/auth_controller.rb`・`mcp_controller.rb`・`mcp_settings_controller.rb`・`sso_controller.rb`、`app/api/app/services/oidc.rb`・`mcp.rb`、`app/api/app/services/mcp/` の `oauth.rb`・`rate_limiter.rb`・`server.rb`・`tool.rb`、`app/api/app/models/mcp_token.rb`・`oauth_flow.rb`、Web とモバイルの `lib/auth.tsx`・`lib/sso.ts`
   - 依存：`Gemfile`、`Gemfile.lock`、`package.json`、`package-lock.json`
 - 差分が 500 行を超える変更
 - テストを消したり、弱めたりする変更
