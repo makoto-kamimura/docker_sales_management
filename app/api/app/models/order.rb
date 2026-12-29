@@ -22,6 +22,7 @@ class Order < ApplicationRecord
   belongs_to :user
   belongs_to :address, optional: true # デジタル商品のみの注文は配送先なし (OrderCreator で検証)
   belongs_to :subscription, optional: true # 定期便の請求ごとに作る注文
+  belongs_to :service_request, optional: true # オーダーメイド依頼の見積もりの承諾で作った注文
   belongs_to :assignee, class_name: "User", optional: true # 製作担当
   has_many :items, class_name: "OrderItem", dependent: :destroy
   has_many :events, -> { order(:created_at, :id) }, class_name: "OrderEvent", dependent: :destroy

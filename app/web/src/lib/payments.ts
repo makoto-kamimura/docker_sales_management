@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryParam } from "@/lib/use-query-param";
 import useSWR from "swr";
 import { api } from "@/lib/api";
-import type { LegalNotice } from "@/lib/types";
+import type { LegalNotice, Order } from "@/lib/types";
 
 /** カード決済が使えるか (Stripe の設定がなければ、カードの選択肢を出さない) */
 export function useCardEnabled(): boolean | undefined {
@@ -19,6 +19,19 @@ export function useCardEnabled(): boolean | undefined {
 export async function goToStripe(path: string, token: string | null) {
   const { url } = await api<{ url: string }>(path, { method: "POST", auth: token });
   window.location.assign(url);
+}
+
+/** 注文を確定したあと。カードなら決済の画面へ、それ以外は注文詳細へ移る */
+export async function continueAfterOrder(order: Pick<Order, "id" | "card_payable">, token: string | null, push: (path: string) => void) {
+  if (order.card_payable) {
+    try {
+      await goToStripe(`/orders/${order.id}/checkout_session`, token);
+      return;
+    } catch {
+      // 注文はできている。注文詳細の「カードで支払う」から払い直せる
+    }
+  }
+  push(`/orders/${order.id}`);
 }
 
 /**
@@ -50,10 +63,14 @@ export function useLegalNotice() {
   return useSWR("legal-notice", () => api<LegalNotice>("/legal_notice")).data;
 }
 
-/** 定期便の1回あたりの金額 (税・送料込み) の見込み。API の Pricing と同じ計算 */
-export function estimateSubscriptionCharge(priceCents: number, discountPercent: number, quantity: number, pricing: LegalNotice["pricing"]) {
-  const subtotal = Math.round((priceCents * (100 - discountPercent)) / 100) * quantity;
+/** 税抜の小計から、税・送料込みの合計の見込みを出す。API の Pricing と同じ計算 (配送のある商品) */
+export function estimateTotal(subtotal: number, pricing: LegalNotice["pricing"]) {
   const tax = Math.round((subtotal * pricing.tax_rate_percent) / 100);
   const shipping = subtotal >= pricing.free_shipping_threshold_cents ? 0 : pricing.shipping_flat_cents;
   return subtotal + tax + shipping;
+}
+
+/** 定期便の1回あたりの金額 (税・送料込み) の見込み。API の Pricing と同じ計算 */
+export function estimateSubscriptionCharge(priceCents: number, discountPercent: number, quantity: number, pricing: LegalNotice["pricing"]) {
+  return estimateTotal(Math.round((priceCents * (100 - discountPercent)) / 100) * quantity, pricing);
 }

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Alert, FlatList, RefreshControl, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { AdminGate, Badge, FilterBar, requestTone, useAdminData } from '@/components/admin';
+import { AdminGate, Badge, FilterBar, parseDueOn, requestTone, useAdminData } from '@/components/admin';
 import { MarkdownText } from '@/components/MarkdownText';
-import { Button, Chip, ErrorText, inputStyle, listProps, PressableLink, radius, space, text } from '@/components/ui';
+import { Button, Chip, ErrorText, Field, inputStyle, listProps, PressableLink, radius, space, text } from '@/components/ui';
 import { palette } from '@/constants/Colors';
 import type { AdminRequest } from '@/lib/adminTypes';
 import { api, jsonBody } from '@/lib/api';
@@ -38,6 +38,11 @@ function RequestList() {
     await reload();
   }
 
+  async function quote(r: AdminRequest, body: Record<string, unknown>) {
+    await api(`/admin/service_requests/${r.id}/quote`, { method: 'PUT', body: jsonBody(body), auth: token });
+    await reload();
+  }
+
   return (
     <FlatList
       {...listProps}
@@ -53,12 +58,14 @@ function RequestList() {
         </View>
       }
       ListEmptyComponent={<Text style={[text.muted, styles.empty]}>{reqs ? '該当する問い合わせはありません' : '読み込み中…'}</Text>}
-      renderItem={({ item }) => <RequestItem r={item} onPatch={(body) => patch(item, body)} />}
+      renderItem={({ item }) => <RequestItem r={item} onPatch={(body) => patch(item, body)} onQuote={(body) => quote(item, body)} />}
     />
   );
 }
 
-function RequestItem({ r, onPatch }: { r: AdminRequest; onPatch: (body: Record<string, unknown>) => Promise<void> }) {
+type Send = (body: Record<string, unknown>) => Promise<void>;
+
+function RequestItem({ r, onPatch, onQuote }: { r: AdminRequest; onPatch: Send; onQuote: Send }) {
   const { user } = useAuth();
   const [reply, setReply] = useState(r.reply);
   const [busy, setBusy] = useState(false);
@@ -66,10 +73,14 @@ function RequestItem({ r, onPatch }: { r: AdminRequest; onPatch: (body: Record<s
   useEffect(() => { setReply(r.reply); }, [r.reply]);
   const long = r.body.length > 240 || r.body.split('\n').length > 6;
 
-  async function run(body: Record<string, unknown>) {
+  const replyChanged = reply.trim() !== '' && reply !== r.reply;
+  // 注文になった依頼の進み具合は、注文で管理する
+  const ordered = r.status === 'ordered' && !r.quotable;
+
+  async function run(body: Record<string, unknown>, send: Send = onPatch) {
     setBusy(true);
     try {
-      await onPatch(body);
+      await send(body);
     } catch (e) {
       Alert.alert('更新できませんでした', e instanceof Error ? e.message : undefined);
     } finally {
@@ -116,14 +127,49 @@ function RequestItem({ r, onPatch }: { r: AdminRequest; onPatch: (body: Record<s
         <TextInput value={reply} onChangeText={setReply} multiline placeholder="お客様に表示される回答" placeholderTextColor={palette.placeholder}
                    style={[inputStyle, styles.reply]} />
         <Button title="回答を送信" size="sm" onPress={() => run({ reply })} busy={busy}
-                disabled={!reply.trim() || reply === r.reply} style={{ alignSelf: 'flex-end', marginTop: space.sm }} />
+                disabled={!replyChanged} style={{ alignSelf: 'flex-end', marginTop: space.sm }} />
+        {r.quotable ? <QuoteForm r={r} busy={busy} onSubmit={(q) => run({ ...q, ...(replyChanged ? { reply } : {}) }, onQuote)} /> : null}
         <Text style={[styles.label, { marginTop: space.md }]}>ステータス</Text>
-        <View style={styles.chips}>
-          {REQUEST_STATUSES[r.kind].map((s) => (
-            <Chip key={s} label={REQUEST_STATUS_LABEL[s] ?? s} active={r.status === s} onPress={() => { if (s !== r.status) void run({ status: s }); }} />
-          ))}
-        </View>
+        {ordered ? (
+          <Text style={text.muted}>注文済み。進み具合は注文 #{r.order_id} で管理します。</Text>
+        ) : (
+          <View style={styles.chips}>
+            {/* 「注文済み」は見積もりの承諾で付くので、選べない */}
+            {REQUEST_STATUSES[r.kind].filter((s) => s !== 'ordered' || r.status === s).map((s) => (
+              <Chip key={s} label={REQUEST_STATUS_LABEL[s] ?? s} active={r.status === s} onPress={() => { if (s !== r.status) void run({ status: s }); }} />
+            ))}
+          </View>
+        )}
       </View>
+    </View>
+  );
+}
+
+/** オーダーメイドの見積もりの提示 (提示し直しも同じ)。お客様が承諾すると注文になり、制作ボードに載る */
+function QuoteForm({ r, busy, onSubmit }: { r: AdminRequest; busy: boolean; onSubmit: Send }) {
+  const [price, setPrice] = useState(r.quote ? String(r.quote.unit_price_cents) : '');
+  const [quantity, setQuantity] = useState(String(r.quote?.quantity ?? 1));
+  const [dueOn, setDueOn] = useState(r.quote?.due_on ?? '');
+  const [err, setErr] = useState<string | null>(null);
+  const revising = r.status === 'quoted' && r.quote != null;
+
+  function submit() {
+    const due = parseDueOn(dueOn);
+    if (due === false) { setErr('発送予定日は 2027-02-01 の形で入力してください'); return; }
+    setErr(null);
+    void onSubmit({ unit_price_cents: Number(price), quantity: Number(quantity), due_on: due });
+  }
+
+  return (
+    <View style={{ marginTop: space.md }}>
+      <Text style={styles.label}>見積もり{revising ? `（提示済み ${yen(r.quote?.total_cents ?? 0)}。承諾待ち）` : ''}</Text>
+      <Field label="単価（円・税抜）" value={price} onChangeText={setPrice} keyboardType="number-pad" />
+      <Field label="数量" value={quantity} onChangeText={setQuantity} keyboardType="number-pad" />
+      <Field label="発送予定日（任意）" value={dueOn} onChangeText={setDueOn} keyboardType="numbers-and-punctuation" placeholder="YYYY-MM-DD"
+             hint="上の「回答」を書き換えていれば、一緒に送ります。お客様が承諾すると注文になり、制作ボードに載ります。" />
+      <ErrorText>{err}</ErrorText>
+      <Button title={revising ? '見積もりを更新' : '見積もりを提示'} size="sm" onPress={submit} busy={busy} disabled={!price || !quantity}
+              style={{ alignSelf: 'flex-end', marginTop: space.sm }} />
     </View>
   );
 }

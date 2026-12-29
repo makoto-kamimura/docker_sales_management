@@ -3,6 +3,7 @@ import { Alert, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { AdminGate, AssigneePicker, Badge, orderTone, parseDueOn, TipActions, useAdminData } from '@/components/admin';
+import { MarkdownText } from '@/components/MarkdownText';
 import { Button, Card, Centered, Chip, ErrorText, Field, Row, Screen, SectionTitle, space, text } from '@/components/ui';
 import { palette } from '@/constants/Colors';
 import type { OrderDetail, StaffUser } from '@/lib/adminTypes';
@@ -99,6 +100,13 @@ function OrderDetailView({ id }: { id: string }) {
         <Row label="合計" value={yen(o.total_cents)} strong />
         <Row label="お支払い方法" value={`${o.payment_kind_label}${o.subscription_id ? ' (定期便)' : ''}`} />
       </Card>
+
+      {o.service_request ? (
+        <>
+          <SectionTitle>オーダーメイド依頼 #{o.service_request.id}</SectionTitle>
+          <Card><MarkdownText fontSize={14}>{o.service_request.body}</MarkdownText></Card>
+        </>
+      ) : null}
 
       <SectionTitle>ステータス変更</SectionTitle>
       <Card>

@@ -70,6 +70,15 @@ export default function RequestsPage() {
                 <p className="whitespace-pre-line text-coffee-800">{r.reply}</p>
               </div>
             )}
+            {r.acceptable && r.quote && (
+              <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-caramel/30 bg-caramel/5 p-3 text-sm">
+                <p className="flex-1 min-w-48">
+                  お見積もり: <strong className="tabular-nums">{yen(r.quote.total_cents)}</strong>（税・送料込み）
+                  {r.quote.due_on && <span className="block text-xs text-coffee-500">発送予定日: {r.quote.due_on}（目安）</span>}
+                </p>
+                <Link href={`/requests/${r.id}/order`} className="btn btn-primary">見積もりを確認して注文する</Link>
+              </div>
+            )}
           </li>
         ))}
       </ul>

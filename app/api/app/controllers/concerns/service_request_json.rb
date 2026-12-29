@@ -11,7 +11,17 @@ module ServiceRequestJson
       from_concierge: r.from_concierge?,
       via: r.via, # app / concierge / mcp (AI アシスタントから MCP で作った依頼)
       drafted: r.drafted?, # 本文は制作依頼書の Markdown
+      quote: quote_json(r), # オーダーメイドの見積もり (提示していなければ null)
+      acceptable: r.acceptable?, # 見積もりを承諾して注文できる
       product: r.product && { id: r.product.id, sku: r.product.sku, name: r.product.name }
     }
+  end
+
+  # 金額は注文と同じ計算 (税・送料込みの合計まで)
+  def quote_json(r)
+    return if r.quote_unit_price_cents.nil?
+
+    { unit_price_cents: r.quote_unit_price_cents, quantity: r.quote_quantity, due_on: r.quote_due_on,
+      quoted_at: r.quoted_at, **r.quote_totals }
   end
 end

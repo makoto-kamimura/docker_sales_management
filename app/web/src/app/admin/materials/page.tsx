@@ -5,7 +5,7 @@ import useSWR from "swr";
 import { api, jsonBody } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { yen } from "@/lib/format";
-import type { Material, Recipe } from "@/lib/adminTypes";
+import type { Material, ProductionBoard, Recipe } from "@/lib/adminTypes";
 import type { Product } from "@/lib/types";
 
 const num = (n: number) => n.toLocaleString("ja-JP", { maximumFractionDigits: 2 });
@@ -143,6 +143,11 @@ function RecipeEditor({ materials, token, onSaved, onError }: {
   // 制作が必要な物販品 (デジタル商品・オーダーメイドは除く)
   const { data: products } = useSWR<Product[]>("recipe-products", () => api<Product[]>("/products?per=100"));
   const makeable = products?.filter((p) => !p.is_digital && p.category_slug !== "custom") ?? [];
+  // オーダーメイドは店頭に出ないので、材料をまだ使っていない工程の注文から選ぶ
+  const { data: board } = useSWR<ProductionBoard>(token ? "recipe-orders" : null, () => api<ProductionBoard>("/admin/production", { auth: token }));
+  const custom = board?.columns
+    .filter((c) => ["received", "paid", "awaiting_production"].includes(c.status))
+    .flatMap((c) => c.orders.filter((o) => o.service_request).flatMap((o) => o.items.map((i) => ({ orderId: o.id, id: i.product_id, name: i.name })))) ?? [];
   const [productId, setProductId] = useState("");
   const [rows, setRows] = useState<{ material_id: number; quantity: number }[]>([]);
   const [saved, setSaved] = useState(false);
@@ -173,6 +178,11 @@ function RecipeEditor({ materials, token, onSaved, onError }: {
       <select value={productId} onChange={(e) => load(e.target.value)} className="input">
         <option value="">商品を選択</option>
         {makeable.map((p) => <option key={p.id} value={p.id}>{p.sku} {p.name}</option>)}
+        {custom.length > 0 && (
+          <optgroup label="オーダーメイドの注文">
+            {custom.map((p) => <option key={p.id} value={p.id}>注文 #{p.orderId} {p.name}</option>)}
+          </optgroup>
+        )}
       </select>
       {productId && (
         <>

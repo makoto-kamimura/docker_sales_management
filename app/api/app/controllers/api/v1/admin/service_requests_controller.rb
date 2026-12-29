@@ -12,7 +12,7 @@ module Api
           scope = scope.where(status: params[:status]) if params[:status].present?
           scope = scope.where(user_id: params[:user_id]) if params[:user_id].present?
           set_pagination_headers(scope, page: page, per: per)
-          render json: scope.includes(:user, :product).offset((page - 1) * per).limit(per).map { |r| serialize(r) }
+          render json: scope.includes(:user, :product, :converted_orders).offset((page - 1) * per).limit(per).map { |r| serialize(r) }
         end
 
         def show
@@ -31,11 +31,22 @@ module Api
           render_error(code: "bad_status", message: e.message, status: :unprocessable_content)
         end
 
+        # オーダーメイドの見積もりを提示する (提示し直しも同じ)。お客様が承諾すると注文になる
+        # body: unit_price_cents (1個あたり・税抜) / quantity / due_on? (発送予定日) / reply? (回答)
+        def quote
+          req = ServiceRequest.find(params[:id])
+          req.quote!(unit_price_cents: params.require(:unit_price_cents), quantity: params.require(:quantity),
+                     due_on: params[:due_on], reply: params[:reply].to_s)
+          render json: serialize(req)
+        rescue ServiceRequest::QuoteError => e
+          render_error(code: "quote_failed", message: e.message, status: :unprocessable_content)
+        end
+
         private
 
-        # 店舗側では、だれの依頼かも返す
+        # 店舗側では、だれの依頼かと、見積もりを提示できるかも返す
         def serialize(r)
-          service_request_json(r).merge(user: { id: r.user_id, email: r.user.email, name: r.user.name })
+          service_request_json(r).merge(user: { id: r.user_id, email: r.user.email, name: r.user.name }, quotable: r.quotable?)
         end
       end
     end

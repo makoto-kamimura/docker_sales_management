@@ -10,7 +10,7 @@ import { ORDER_FLOW, ORDER_STATUS_LABEL, orderStatusBadge, type OrderStatus } fr
 import { OrderProgress } from "@/components/OrderProgress";
 import { TipActions } from "@/components/TipActions";
 import { TipStatusBadge } from "@/components/TipBox";
-import { AiAssistantBadge } from "@/components/RequestBody";
+import { AiAssistantBadge, RequestBody } from "@/components/RequestBody";
 import type { OrderDetail, StaffUser } from "@/lib/adminTypes";
 
 export default function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -79,6 +79,14 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
             </tfoot>
           </table>
         </section>
+
+        {o.service_request && (
+          <section className="card p-6 text-sm">
+            <h2 className="font-semibold mb-3">オーダーメイド依頼 #{o.service_request.id}</h2>
+            <RequestBody body={o.service_request.body} collapsedClass="max-h-64" />
+            <Link href={`/admin/requests?user_id=${o.user.id}`} className="mt-3 inline-block text-xs text-caramel hover:underline">依頼と見積もりを見る →</Link>
+          </section>
+        )}
 
         {(o.accepts_tips || o.tips.length > 0) && (
           <section className="card p-6">

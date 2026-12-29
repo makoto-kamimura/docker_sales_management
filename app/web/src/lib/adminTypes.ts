@@ -132,6 +132,8 @@ export type OrderCard = {
   payment_kind_label: string;
   /** 定期便の請求ごとの注文 */
   subscription_id: number | null;
+  /** オーダーメイドの見積もりの承諾で作った注文の、元の依頼 */
+  service_request: { id: number; subject: string; body: string } | null;
   due_on: string | null;
   overdue: boolean;
   digital_only: boolean;

@@ -11,9 +11,13 @@ import {
   REQUEST_KIND_LABEL, REQUEST_STATUSES, REQUEST_STATUS_LABEL, requestStatusBadge,
 } from "@/lib/orderStatus";
 import type { ServiceRequest } from "@/lib/types";
+import { QuoteForm } from "@/components/admin/QuoteForm";
 import { RequestBody, RequestViaBadge } from "@/components/RequestBody";
 
-type AdminRequest = ServiceRequest & { user: { id: number; email: string; name: string } };
+type AdminRequest = ServiceRequest & {
+  user: { id: number; email: string; name: string };
+  quotable: boolean; // 見積もりを提示 (し直し) できる
+};
 
 export default function AdminRequestsPage() {
   return (
@@ -39,8 +43,13 @@ function AdminRequestsInner() {
     () => api<AdminRequest[]>(`/admin/service_requests?${query.toString()}`, { auth: token })
   );
 
-  async function patch(r: AdminRequest, body: Record<string, unknown>) {
+  async function save(r: AdminRequest, body: Record<string, unknown>) {
     await api(`/admin/service_requests/${r.id}`, { method: "PATCH", body: jsonBody(body), auth: token });
+    mutate();
+  }
+
+  async function quote(r: AdminRequest, body: Record<string, unknown>) {
+    await api(`/admin/service_requests/${r.id}/quote`, { method: "PUT", body: jsonBody(body), auth: token });
     mutate();
   }
 
@@ -74,7 +83,7 @@ function AdminRequestsInner() {
       )}
 
       <ul className="space-y-3">
-        {reqs?.map((r) => <RequestItem key={r.id} r={r} onPatch={(body) => patch(r, body)} />)}
+        {reqs?.map((r) => <RequestItem key={r.id} r={r} onSave={(body) => save(r, body)} onQuote={(body) => quote(r, body)} />)}
       </ul>
     </div>
   );
@@ -110,8 +119,23 @@ function MarkdownActions({ id, markdown }: { id: number; markdown: string }) {
   );
 }
 
-function RequestItem({ r, onPatch }: { r: AdminRequest; onPatch: (body: Record<string, unknown>) => Promise<void> }) {
+type Send = (body: Record<string, unknown>) => Promise<void>;
+
+function RequestItem({ r, onSave, onQuote }: { r: AdminRequest; onSave: Send; onQuote: Send }) {
   const [reply, setReply] = useState(r.reply);
+  const [err, setErr] = useState<string | null>(null);
+  const replyChanged = reply.trim() !== "" && reply !== r.reply;
+  // 注文になった依頼の進み具合は、注文で管理する
+  const orderId = r.status === "ordered" && !r.quotable ? r.order_id : null;
+
+  async function run(send: Send, body: Record<string, unknown>) {
+    setErr(null);
+    try {
+      await send(body);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "更新に失敗しました");
+    }
+  }
   return (
     <li className="card p-4 space-y-2">
       <div className="flex items-center justify-between gap-3">
@@ -143,7 +167,7 @@ function RequestItem({ r, onPatch }: { r: AdminRequest; onPatch: (body: Record<s
       </div>
 
       <form
-        onSubmit={(e) => { e.preventDefault(); onPatch({ reply }); }}
+        onSubmit={(e) => { e.preventDefault(); run(onSave, { reply }); }}
         className="space-y-2 border-t border-coffee-100 pt-3"
       >
         <label className="field-label" htmlFor={`reply-${r.id}`}>
@@ -154,13 +178,24 @@ function RequestItem({ r, onPatch }: { r: AdminRequest; onPatch: (body: Record<s
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="field-label !mb-0">ステータス</span>
-            <select value={r.status} onChange={(e) => onPatch({ status: e.target.value })} className="input !w-auto !py-1 !text-xs">
-              {REQUEST_STATUSES[r.kind].map((s) => <option key={s} value={s}>{REQUEST_STATUS_LABEL[s] ?? s}</option>)}
-            </select>
+            {orderId ? (
+              <span className="text-xs text-coffee-500">
+                進み具合は <Link href={`/admin/orders/${orderId}`} className="text-caramel hover:underline">注文 #{orderId}</Link> で管理します
+              </span>
+            ) : (
+              <select value={r.status} onChange={(e) => run(onSave, { status: e.target.value })} aria-label="ステータス" className="input !w-auto !py-1 !text-xs">
+                {/* 「注文済み」は見積もりの承諾で付くので、選べない */}
+                {REQUEST_STATUSES[r.kind].map((s) => (
+                  <option key={s} value={s} disabled={s === "ordered"}>{REQUEST_STATUS_LABEL[s] ?? s}</option>
+                ))}
+              </select>
+            )}
           </div>
-          <button disabled={!reply.trim() || reply === r.reply} className="btn btn-primary !py-1.5">回答を送信</button>
+          <button disabled={!replyChanged} className="btn btn-primary !py-1.5">回答を送信</button>
         </div>
       </form>
+      {r.quotable && <QuoteForm r={r} onSubmit={(q) => run(onQuote, { ...q, ...(replyChanged ? { reply } : {}) })} />}
+      {err && <p role="alert" className="text-sm text-rose-600">{err}</p>}
     </li>
   );
 }

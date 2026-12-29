@@ -9,6 +9,7 @@ import { yen } from "@/lib/format";
 import { can } from "@/lib/permissions";
 import { ORDER_FLOW, ORDER_STATUS_LABEL, type OrderStatus } from "@/lib/orderStatus";
 import type { OrderCard, ProductionBoard } from "@/lib/adminTypes";
+import { RequestBody } from "@/components/RequestBody";
 
 // 制作工程の列 (見た目で強調する)
 const PRODUCTION = new Set<OrderStatus>(["awaiting_production", "in_production", "inspection", "ready_to_ship"]);
@@ -218,6 +219,7 @@ function Card({ order: o, staff, open, canOpenOrder, onToggle, onMove, onPlan }:
             {o.overdue ? "納期遅れ " : "納期 "}{o.due_on.slice(5).replace("-", "/")}
           </span>
         )}
+        {o.service_request && <span className="rounded bg-caramel/10 px-1.5 py-0.5 text-caramel">オーダーメイド</span>}
         {o.digital_only && <span className="rounded bg-coffee-50 px-1.5 py-0.5 text-coffee-600">データのみ</span>}
         <span className="ml-auto flex items-center gap-1 text-coffee-500" title="製作担当">
           <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold ${
@@ -233,7 +235,7 @@ function Card({ order: o, staff, open, canOpenOrder, onToggle, onMove, onPlan }:
                 aria-label={prev ? `${ORDER_STATUS_LABEL[prev]}へ戻す` : undefined}
                 className="rounded px-1.5 py-0.5 text-coffee-500 hover:bg-coffee-100 disabled:invisible">◀</button>
         <button type="button" onClick={onToggle} aria-expanded={open}
-                className="rounded px-1.5 py-0.5 text-coffee-500 hover:bg-coffee-100">{open ? "閉じる" : "担当・納期"}</button>
+                className="rounded px-1.5 py-0.5 text-coffee-500 hover:bg-coffee-100">{open ? "閉じる" : o.service_request ? "依頼・担当・納期" : "担当・納期"}</button>
         <button type="button" disabled={!next} onClick={() => next && onMove(next)}
                 aria-label={next ? `${ORDER_STATUS_LABEL[next]}へ進める` : undefined}
                 className="rounded px-1.5 py-0.5 text-coffee-500 hover:bg-coffee-100 disabled:invisible">▶</button>
@@ -241,6 +243,12 @@ function Card({ order: o, staff, open, canOpenOrder, onToggle, onMove, onPlan }:
 
       {open && (
         <div className="mt-2 space-y-2 border-t border-coffee-100 pt-2">
+          {o.service_request && (
+            <div>
+              <span className="text-[11px] text-coffee-500">依頼 #{o.service_request.id} の内容</span>
+              <RequestBody body={o.service_request.body} />
+            </div>
+          )}
           <label className="block">
             <span className="text-[11px] text-coffee-500">製作担当</span>
             <select value={o.assignee?.id ?? ""} onChange={(e) => onPlan({ assignee_id: e.target.value || null })}
