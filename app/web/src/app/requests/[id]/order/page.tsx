@@ -11,6 +11,7 @@ import { RequestBody } from "@/components/RequestBody";
 import { api, jsonBody } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { yen } from "@/lib/format";
+import { loginHref } from "@/lib/nextPath";
 import { continueAfterOrder, useCardEnabled } from "@/lib/payments";
 import type { Address, Order, PaymentKind, ServiceRequest } from "@/lib/types";
 
@@ -48,7 +49,15 @@ export default function AcceptQuotePage({ params }: { params: Promise<{ id: stri
     await continueAfterOrder(order, token, router.push);
   }
 
-  if (!token) return <p className="card p-6 text-sm text-coffee-500">ログインが必要です。</p>;
+  // 見積もりのメールのリンクから、ログインしていない状態で開くことがある
+  if (!token) {
+    return (
+      <div className="card p-6 space-y-3 text-sm max-w-2xl">
+        <p className="text-coffee-500">見積もりの確認には、ログインが必要です。</p>
+        <Link href={loginHref(`/requests/${id}/order`)} className="btn btn-primary">ログインして見積もりを確認する</Link>
+      </div>
+    );
+  }
   if (error && !r) return <LoadError error={error} onRetry={() => mutate()} />;
   if (!r || !addresses) return <p className="text-coffee-500 animate-pulse-soft">読み込み中…</p>;
   if (!r.acceptable || !r.quote) {

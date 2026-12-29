@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { yen } from "@/lib/format";
+import { fmtDate, yen } from "@/lib/format";
 import { estimateTotal, useLegalNotice } from "@/lib/payments";
 import type { ServiceRequest } from "@/lib/types";
 
 export type QuoteInput = { unit_price_cents: number; quantity: number; due_on: string | null };
 
 /** オーダーメイドの見積もりの提示 (提示し直しも同じ)。お客様が承諾すると注文になり、制作ボードに載る */
-export function QuoteForm({ r, onSubmit }: { r: ServiceRequest; onSubmit: (quote: QuoteInput) => Promise<void> }) {
+export function QuoteForm({ r, onSubmit }: { r: ServiceRequest & { quote_notified_at: string | null }; onSubmit: (quote: QuoteInput) => Promise<void> }) {
   const [price, setPrice] = useState(r.quote ? String(r.quote.unit_price_cents) : "");
   const [quantity, setQuantity] = useState(String(r.quote?.quantity ?? 1));
   const [dueOn, setDueOn] = useState(r.quote?.due_on ?? "");
@@ -45,8 +45,11 @@ export function QuoteForm({ r, onSubmit }: { r: ServiceRequest; onSubmit: (quote
       </div>
       <p className="text-xs text-coffee-500">
         {pricing && subtotal > 0 && <>お客様のお支払い金額（税・送料込み）: <strong className="tabular-nums">{yen(estimateTotal(subtotal, pricing))}</strong>。</>}
-        上の「回答」を書き換えていれば、一緒に送ります。お客様が承諾すると注文になり、制作ボードに載ります。
+        上の「回答」を書き換えていれば、一緒に送ります。お客様にはメールでも知らせます。承諾されると注文になり、制作ボードに載ります。
       </p>
+      {revising && (r.quote_notified_at
+        ? <p role="status" className="text-xs text-coffee-500">お客様にメールで知らせました（{fmtDate(r.quote_notified_at)}）</p>
+        : <p role="status" className="text-xs text-rose-600">お客様へのメールは送れていません。別の方法で知らせてください。</p>)}
     </form>
   );
 }

@@ -2,6 +2,7 @@
 // code_verifier (PKCE) はこのタブの sessionStorage に持ち、交換もブラウザから行う。
 // 戻ってきた結果コードは、ここにある code_verifier がないと交換できない (他人に URL を踏ませても成立しない)。
 import { api, API_BASE, jsonBody } from "./api";
+import { nextPath } from "./nextPath";
 import type { User } from "./auth";
 
 export type SsoMode = "login" | "link";
@@ -45,14 +46,14 @@ async function challengeOf(verifier: string): Promise<string> {
   return b64url(new Uint8Array(digest));
 }
 
-/** 認証サーバーの画面へ移る。連携のときは、先にログイン中の本人として intent を取る */
-export async function startSso(mode: SsoMode, token: string | null = null): Promise<void> {
+/** 認証サーバーの画面へ移る。連携のときは、先にログイン中の本人として intent を取る。next はログインのあとに開く画面 */
+export async function startSso(mode: SsoMode, token: string | null = null, next = "/"): Promise<void> {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
   const params = new URLSearchParams({ mode, client: "web", code_challenge: await challengeOf(verifier) });
   if (mode === "link") {
     params.set("intent", (await api<{ intent: string }>("/me/identities/sso/intent", { method: "POST", auth: token })).intent);
   }
-  sessionStorage.setItem(PKCE_KEY, JSON.stringify({ mode, verifier, at: Date.now() }));
+  sessionStorage.setItem(PKCE_KEY, JSON.stringify({ mode, verifier, next, at: Date.now() }));
   window.location.href = `${API_BASE}/v1/auth/sso/start?${params}`;
 }
 
@@ -63,7 +64,7 @@ export async function completeSso(
 ): Promise<{ to: string; session?: SsoSession }> {
   const raw = sessionStorage.getItem(PKCE_KEY);
   sessionStorage.removeItem(PKCE_KEY);
-  const saved = raw ? (JSON.parse(raw) as { mode: SsoMode; verifier: string; at: number }) : null;
+  const saved = raw ? (JSON.parse(raw) as { mode: SsoMode; verifier: string; next?: string; at: number }) : null;
   // このタブで始めた流れではない (または 10 分を過ぎた)
   if (!saved || Date.now() - saved.at > 10 * 60 * 1000) return { to: "/login?sso_error=expired" };
   const back = (reason: string) => ({
@@ -91,7 +92,7 @@ export async function completeSso(
   if (saved.mode === "link") return { to: "/account?sso=linked" };
   const data = (await res.json().catch(() => ({}))) as Partial<SsoSession>;
   if (!data.access_token || !data.refresh_token || !data.user) return back("failed");
-  return { to: "/", session: data as SsoSession };
+  return { to: nextPath(saved.next), session: data as SsoSession };
 }
 
 export const SSO_COPY = {
